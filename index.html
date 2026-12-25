@@ -1,94 +1,1251 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>3Dモンスターバトル</title>
-<style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-  body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; touch-action: none; }
-  #ui {
-    position: absolute; top: 14px; left: 14px; right: 14px;
-    display: flex; flex-direction: column; align-items: flex-start;
-    gap: 6px; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
-  }
-  .panel {
-    background: rgba(0,0,0,0.45); padding: 7px 12px; border-radius: 12px;
-    font-size: 15px; font-weight: bold;
-  }
-  #hp-bar { color: #7fff7f; }
-  #log {
-    background: rgba(0,0,0,0.45); color: #ffe066; padding: 6px 12px;
-    border-radius: 10px; font-size: 13px;
-  }
-  #status {
-    background: rgba(200, 0, 0, 0.85); color: #fff; padding: 8px 12px;
-    border-radius: 8px; font-size: 13px; display: none; z-index: 99;
-  }
-  #stick-area {
-    position: absolute; bottom: 24px; left: 24px; width: 120px; height: 120px;
-    background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255, 255, 255, 0.5);
-    border-radius: 50%;
-  }
-  #stick-knob {
-    position: absolute; top: 35px; left: 35px; width: 50px; height: 50px;
-    background: rgba(255, 255, 255, 0.85); border-radius: 50%; pointer-events: none;
-  }
-  #jump-btn {
-    position: absolute; bottom: 26px; right: 122px; width: 76px; height: 76px;
-    background: rgba(255, 165, 0, 0.88); border: 3px solid #fff; border-radius: 50%;
-    color: #fff; font-size: 14px; font-weight: bold;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer;
-  }
-  #atk-btn {
-    position: absolute; bottom: 34px; right: 22px; width: 88px; height: 88px;
-    background: rgba(235, 55, 55, 0.9); border: 3px solid #fff; border-radius: 50%;
-    color: #fff; font-size: 15px; font-weight: bold;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.35); cursor: pointer;
-  }
-  #jump-btn:active, #atk-btn:active { transform: scale(0.92); }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>3D Action RPG - High Quality Monsters</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #000;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #ui-container {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      color: #fff;
+      font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hud-row {
+      display: flex;
+      gap: 16px;
+      font-size: 18px;
+    }
+    #hp-bar {
+      color: #7fff7f;
+      font-size: 22px;
+    }
+    #score { color: #ffd700; }
+    #kills { color: #ff9999; }
+    #log {
+      font-size: 14px;
+      color: #e2e8f0;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 6px 12px;
+      border-radius: 6px;
+      width: fit-content;
+      max-width: 80vw;
+      border-left: 3px solid #38bdf8;
+    }
+
+    #pc-help {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(0, 0, 0, 0.5);
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #controls {
+      position: absolute;
+      bottom: 24px;
+      left: 0;
+      width: 100%;
+      height: 150px;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 28px;
+    }
+    #stick-area {
+      width: 120px;
+      height: 120px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      position: relative;
+      touch-action: none;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stick-knob {
+      width: 50px;
+      height: 50px;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(0,0,0,0.4);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+    .btn-group {
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+    .action-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      color: #fff;
+      font-size: 15px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      outline: none;
+    }
+    .action-btn:active { transform: scale(0.92); }
+    #jump-btn { background: rgba(37, 99, 235, 0.7); }
+    #atk-btn { background: rgba(220, 38, 38, 0.7); }
+
+    @media (min-width: 800px) {
+      #controls { opacity: 0.35; transition: opacity 0.2s; }
+      #controls:hover { opacity: 0.9; }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-<div id="ui">
-  <div class="panel">
-    <span id="hp-bar">HP: 100</span> ｜ <span id="score">COIN: 0</span> ｜ <span id="kills">討伐: 0</span>
+  <div id="ui-container">
+    <div class="hud-row">
+      <div id="hp-bar">HP: 100</div>
+      <div id="score">COIN: 0</div>
+      <div id="kills">討伐: 0</div>
+    </div>
+    <div id="log">モンスターたちが息づく世界へようこそ！</div>
   </div>
-  <div class="panel" style="font-size:12px;">PC: WASD移動 / Spaceジャンプ / J攻撃</div>
-  <div id="log">モンスターが10種類出現中！ATTACKで攻撃しよう</div>
-  <div id="status"></div>
-</div>
 
-<div id="stick-area"><div id="stick-knob"></div></div>
-<div id="jump-btn">JUMP</div>
-<div id="atk-btn">ATTACK</div>
+  <div id="pc-help">
+    [WASD / 矢印] 移動<br>
+    [Space] ジャンプ<br>
+    [J / Enter] 攻撃 (斬撃+魔力弾)
+  </div>
 
-<script>
-  window.onerror = function(msg, url, line) {
-    const el = document.getElementById('status');
-    el.style.display = 'block';
-    el.textContent = 'エラー: ' + msg + ' (行: ' + line + ')';
-  };
-  const codes = [
-    104,116,116,112,115,58,47,47,99,100,110,106,115,46,99,108,111,117,100,102,108,97,114,101,46,99,111,109,
-    47,97,106,97,120,47,108,105,98,115,47,116,104,114,101,101,46,106,115,47,114,49,50,56,47,116,104,114,101,101,46,109,105,110,46,106,115
-  ];
-  const s = document.createElement('script');
-  s.src = String.fromCharCode(...codes);
-  s.onload = function() {
-    const g = document.createElement('script');
-    g.src = './game.js?v=' + Date.now();
-    document.body.appendChild(g);
-  };
-  s.onerror = function() {
-    const el = document.getElementById('status');
-    el.style.display = 'block';
-    el.textContent = 'Three.jsの読み込みに失敗しました: ' + s.src;
-  };
-  document.head.appendChild(s);
-</script>
+  <div id="controls">
+    <div id="stick-area"><div id="stick-knob"></div></div>
+    <div class="btn-group">
+      <button class="action-btn" id="jump-btn">JUMP</button>
+      <button class="action-btn" id="atk-btn">ATK</button>
+    </div>
+  </div>
+
+  <script>
+    // --- 1. 基本セットアップ ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7ec0ee);
+    scene.fog = new THREE.FogExp2(0x7ec0ee, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // --- 2. ライト設定 ---
+    const ambientLight = new THREE.AmbientLight(0xfff5ea, 0.7);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0x3d5e2e, 0.4);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight.position.set(20, 35, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    const d = 35;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // --- 3. ステージ作成 ---
+    const groundGeo = new THREE.PlaneGeometry(70, 70);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x489643, roughness: 0.85 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const platforms = [];
+    function createPlatform(x, y, z, w, h, d, color = 0x7c5432) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      platforms.push({ mesh, minX: x - w/2, maxX: x + w/2, topY: y + h/2, minZ: z - d/2, maxZ: z + d/2 });
+    }
+    createPlatform(0, 0.5, -6, 4, 1, 4);
+    createPlatform(7, 1.3, -11, 4.5, 2.6, 4.5);
+    createPlatform(-7, 0.9, -8, 3.5, 1.8, 5);
+    createPlatform(0, 2.0, -17, 6, 4.0, 5, 0x64748b);
+
+    function createTree(x, z) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 2.0, 7), new THREE.MeshStandardMaterial({ color: 0x54361c, roughness: 0.9 }));
+      trunk.position.y = 1.0;
+      const leaf1 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.4, 7), new THREE.MeshStandardMaterial({ color: 0x246b2b, roughness: 0.8 }));
+      leaf1.position.y = 2.6;
+      const leaf2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.0, 7), new THREE.MeshStandardMaterial({ color: 0x2e8236, roughness: 0.8 }));
+      leaf2.position.y = 3.9;
+      tree.add(trunk, leaf1, leaf2);
+      tree.position.set(x, 0, z);
+      tree.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      scene.add(tree);
+    }
+    [[-16, -16], [18, -15], [-20, 13], [19, 16], [-24, -3], [23, 4], [0, 26]].forEach(p => createTree(p[0], p[1]));
+
+    // --- 4. プレイヤーキャラクター ---
+    const player = new THREE.Group();
+    scene.add(player);
+
+    const tunicMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.25 });
+    const skinMat  = new THREE.MeshStandardMaterial({ color: 0xffd2a6, roughness: 0.7 });
+    const hairMat  = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+    const bootMat  = new THREE.MeshStandardMaterial({ color: 0x2b180d, roughness: 0.8 });
+    const goldMat  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.2 });
+    const darkMat  = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    const capeMat  = new THREE.MeshStandardMaterial({ color: 0xb91c1c, side: THREE.DoubleSide });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.92, 0.52), tunicMat);
+    torso.position.y = 1.06;
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.45, 0.58), armorMat);
+    chestPlate.position.y = 1.24;
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.56), bootMat);
+    belt.position.y = 0.68;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.06), goldMat);
+    buckle.position.set(0, 0.68, 0.28);
+    player.add(torso, chestPlate, belt, buckle);
+
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.1, 0.05), capeMat);
+    cape.position.set(0, 1.0, -0.32);
+    cape.rotation.x = 0.18;
+    player.add(cape);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.92;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), skinMat);
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.24, 0.78), hairMat);
+    hairTop.position.y = 0.34;
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.55, 0.2), hairMat);
+    hairBack.position.set(0, 0.08, -0.32);
+    const hairFrontL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.14), hairMat);
+    hairFrontL.position.set(-0.24, 0.22, 0.34);
+    const hairFrontR = hairFrontL.clone(); hairFrontR.position.x = 0.24;
+
+    const eyeWhiteL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.04), whiteMat);
+    eyeWhiteL.position.set(-0.17, 0.02, 0.36);
+    const eyePupilL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.05), darkMat);
+    eyePupilL.position.set(-0.16, 0.01, 0.37);
+    const eyeWhiteR = eyeWhiteL.clone(); eyeWhiteR.position.x = 0.17;
+    const eyePupilR = eyePupilL.clone(); eyePupilR.position.x = 0.16;
+
+    headGroup.add(head, hairTop, hairBack, hairFrontL, hairFrontR, eyeWhiteL, eyePupilL, eyeWhiteR, eyePupilR);
+    player.add(headGroup);
+
+    function createArm(x) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 1.46, 0);
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.36), armorMat);
+      shoulder.position.y = -0.06;
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.26), tunicMat);
+      sleeve.position.y = -0.32;
+      const glove = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), bootMat);
+      glove.position.y = -0.62;
+      pivot.add(shoulder, sleeve, glove);
+      player.add(pivot);
+      return pivot;
+    }
+    const armL = createArm(-0.6);
+    const armR = createArm(0.6);
+
+    function createLeg(x) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 0.62, 0);
+      const pants = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.3), darkMat);
+      pants.position.y = -0.17;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.3, 0.38), bootMat);
+      boot.position.set(0, -0.47, 0.04);
+      pivot.add(pants, boot);
+      player.add(pivot);
+      return pivot;
+    }
+    const legL = createLeg(-0.22);
+    const legR = createLeg(0.22);
+
+    const swordGroup = new THREE.Group();
+    swordGroup.position.set(0, -0.66, 0.16);
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), goldMat);
+    pommel.position.z = -0.18;
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 8), bootMat);
+    grip.rotation.x = Math.PI / 2;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.12), goldMat);
+    guard.position.z = 0.14;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 1.2), armorMat);
+    blade.position.z = 0.74;
+    const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.25, 4), armorMat);
+    bladeTip.rotation.x = Math.PI / 2; bladeTip.rotation.y = Math.PI / 4; bladeTip.position.z = 1.44;
+    swordGroup.add(pommel, grip, guard, blade, bladeTip);
+    armR.add(swordGroup);
+
+    player.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+    const slashGeo = new THREE.RingGeometry(1.2, 2.5, 24, 1, -Math.PI * 0.45, Math.PI * 0.9);
+    slashGeo.rotateX(-Math.PI / 2); slashGeo.rotateY(Math.PI / 2);
+    const slashMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const slashEffect = new THREE.Mesh(slashGeo, slashMat);
+    slashEffect.position.set(0, 1.1, 0.6);
+    player.add(slashEffect);
+
+    // --- 5. コインと撃破パーティクル ---
+    const coins = [];
+    const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 16);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+
+    function spawnCoin(x, y, z) {
+      const coin = new THREE.Mesh(coinGeo, coinMat);
+      coin.position.set(x, y, z);
+      coin.castShadow = true;
+      scene.add(coin);
+      coins.push(coin);
+    }
+    [[0, 0.8, -3], [0, 1.8, -6], [7, 3.2, -11], [-7, 2.4, -8], [0, 4.6, -17], [8, 0.8, 4], [-8, 0.8, 5]].forEach(p => spawnCoin(p[0], p[1], p[2]));
+
+    const particles = [];
+    const pGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    function createDeathExplosion(pos, color) {
+      const pMat = new THREE.MeshStandardMaterial({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0.4 });
+      for (let i = 0; i < 14; i++) {
+        const p = new THREE.Mesh(pGeo, pMat);
+        p.position.copy(pos);
+        p.position.y += Math.random() * 0.8;
+        const vel = new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 6 + 2, (Math.random() - 0.5) * 8);
+        scene.add(p);
+        particles.push({ mesh: p, vel, life: 0.8 });
+      }
+    }
+
+    // --- 6. ハイクオリティ・モンスター定義 ---
+    const MONSTER_TYPES = [
+      { id: 'slime',    name: 'キングスライム', hp: 30, speed: 2.2, radius: 0.85, reward: 10, color: 0x0ea5e9, eyeColor: 0x0284c7 },
+      { id: 'goblin',   name: 'ゴブリン戦士',   hp: 35, speed: 3.8, radius: 0.85, reward: 20, color: 0x4d7c0f, eyeColor: 0xef4444 },
+      { id: 'skeleton', name: 'スケルトン剣士', hp: 40, speed: 3.1, radius: 0.85, reward: 25, color: 0xf1f5f9, eyeColor: 0x38bdf8 },
+      { id: 'ghost',    name: 'レイス (亡霊)',  hp: 30, speed: 2.8, radius: 0.85, reward: 20, color: 0xa855f7, eyeColor: 0xff0055 },
+      { id: 'wolf',     name: 'ダイアウルフ',   hp: 40, speed: 4.8, radius: 0.95, reward: 30, color: 0x475569, eyeColor: 0xfbbf24 },
+      { id: 'spider',   name: 'ドクグモ',       hp: 35, speed: 4.0, radius: 1.0,  reward: 25, color: 0x1e1b4b, eyeColor: 0xdc2626 },
+      { id: 'mimic',    name: '人喰いミミック', hp: 55, speed: 3.0, radius: 0.95, reward: 45, color: 0x78350f, eyeColor: 0xf43f5e },
+      { id: 'bat',      name: 'ヴァンパイアバット', hp: 25, speed: 4.4, radius: 0.75, reward: 15, color: 0x311042, eyeColor: 0xff1e1e },
+      { id: 'golem',    name: '古代ゴーレム',   hp: 90, speed: 1.6, radius: 1.4,  reward: 65, color: 0x57534e, eyeColor: 0x00f0ff },
+      { id: 'dragon',   name: 'レッドドラゴン', hp: 120, speed: 2.9, radius: 1.6, reward: 120, color: 0xb91c1c, eyeColor: 0xfacc15 }
+    ];
+
+    const monsters = [];
+
+    // モンスターごとのリッチモデル構築
+    function buildHighQualityMonster(type) {
+      const g = new THREE.Group();
+      const parts = {}; // アニメーション制御用パーツ
+      
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: type.color,
+        roughness: 0.5,
+        metalness: 0.1,
+        transparent: type.id === 'slime' || type.id === 'ghost',
+        opacity: type.id === 'ghost' ? 0.75 : (type.id === 'slime' ? 0.88 : 1.0)
+      });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: type.eyeColor });
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x54361c, roughness: 0.9 });
+      const goldAccentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.2 });
+
+      if (type.id === 'slime') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.72, 24, 20), baseMat);
+        body.position.y = 0.6;
+        parts.body = body;
+
+        // 内側の光る核（コア）
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), coreMat);
+        core.position.set(0, 0.6, 0.05);
+        parts.core = core;
+
+        // 目＋ハイライト（うるうるした瞳）
+        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), darkMat);
+        e1.position.set(-0.24, 0.75, 0.65);
+        const hi1 = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), whiteMat);
+        hi1.position.set(-0.21, 0.8, 0.72);
+        const e2 = e1.clone(); e2.position.x = 0.24;
+        const hi2 = hi1.clone(); hi2.position.x = 0.27;
+
+        // 王冠
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.25, 6), goldAccentMat);
+        crown.position.set(0, 1.28, 0);
+        const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        jewel.position.set(0, 1.35, 0.24);
+        crown.add(jewel);
+
+        g.add(body, core, e1, hi1, e2, hi2, crown);
+
+      } else if (type.id === 'goblin') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.75, 0.44), baseMat);
+        body.position.y = 0.82;
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.22, 0.48), woodMat);
+        belt.position.y = 0.48;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.58, 0.58), baseMat);
+        head.position.y = 1.48;
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), baseMat);
+        nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.42, 0.4);
+
+        // とがった長い耳
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 4), baseMat);
+        earL.rotation.z = Math.PI / 2.4; earL.rotation.y = -0.3; earL.position.set(-0.54, 1.55, -0.05);
+        const earR = earL.clone(); earR.rotation.z = -Math.PI / 2.4; earR.rotation.y = 0.3; earR.position.x = 0.54;
+
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.06), eyeMat);
+        eyeL.position.set(-0.16, 1.54, 0.31);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+
+        // トゲ付き棍棒
+        const clubPivot = new THREE.Group();
+        clubPivot.position.set(0.55, 1.1, 0.1);
+        const club = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.08, 1.1, 7), woodMat);
+        club.position.y = 0.35;
+        // トゲ
+        for (let i = 0; i < 4; i++) {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 4), armorMat);
+          spike.rotation.z = (i % 2 === 0 ? 1 : -1) * 1.5;
+          spike.position.set((i % 2 === 0 ? 0.14 : -0.14), 0.2 + i * 0.18, 0);
+          club.add(spike);
+        }
+        clubPivot.add(club);
+        parts.armR = clubPivot;
+
+        // 足
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), baseMat);
+        legL.position.set(-0.2, 0.24, 0);
+        const legR = legL.clone(); legR.position.x = 0.2;
+        parts.legL = legL; parts.legR = legR;
+
+        g.add(body, belt, head, nose, earL, earR, eyeL, eyeR, clubPivot, legL, legR);
+
+      } else if (type.id === 'skeleton') {
+        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 8), boneMat);
+        spine.position.y = 1.0;
+        // 立体的な肋骨ケージ
+        for (let i = 0; i < 4; i++) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(0.32 - i*0.02, 0.04, 6, 12, Math.PI * 1.4), boneMat);
+          rib.rotation.x = Math.PI / 2; rib.rotation.z = -Math.PI * 0.7;
+          rib.position.set(0, 0.8 + i * 0.16, 0.06);
+          g.add(rib);
+        }
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.32), boneMat);
+        pelvis.position.y = 0.58;
+
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.56), boneMat);
+        skull.position.y = 1.72;
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.44), boneMat);
+        jaw.position.set(0, 1.42, 0.05);
+
+        // 瞳の怪光（Emissive）
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+        eyeL.position.set(-0.15, 1.74, 0.28);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.15;
+
+        // 盾と剣
+        const shieldArm = new THREE.Group();
+        shieldArm.position.set(-0.48, 1.2, 0);
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 12), woodMat);
+        shield.rotation.z = Math.PI / 2; shield.rotation.y = Math.PI / 2; shield.position.set(-0.1, 0, 0.2);
+        shieldArm.add(shield);
+        parts.armL = shieldArm;
+
+        const swordArm = new THREE.Group();
+        swordArm.position.set(0.48, 1.2, 0);
+        const sBlade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.12), armorMat);
+        sBlade.position.set(0.1, -0.2, 0.3); sBlade.rotation.x = -0.5;
+        swordArm.add(sBlade);
+        parts.armR = swordArm;
+
+        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.6, 6), boneMat);
+        legL.position.set(-0.18, 0.3, 0);
+        const legR = legL.clone(); legR.position.x = 0.18;
+        parts.legL = legL; parts.legR = legR;
+
+        g.add(spine, pelvis, skull, jaw, eyeL, eyeR, shieldArm, swordArm, legL, legR);
+
+      } else if (type.id === 'ghost') {
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x9333ea,
+          transparent: true,
+          opacity: 0.65,
+          roughness: 0.2
+        });
+        const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 12, 1, true), bodyMat);
+        cloak.rotation.x = Math.PI; cloak.position.y = 1.0;
+        parts.cloak = cloak;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), bodyMat);
+        head.position.y = 1.7;
+
+        // 浮遊する魂のオーブ（内部発光）
+        const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        wisp.position.set(0, 1.2, 0);
+        parts.wisp = wisp;
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), eyeMat);
+        eyeL.position.set(-0.16, 1.78, 0.44);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+
+        const handL = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 6), bodyMat);
+        handL.rotation.z = 0.9; handL.rotation.x = -0.5; handL.position.set(-0.65, 1.35, 0.2);
+        const handR = handL.clone(); handR.rotation.z = -0.9; handR.position.x = 0.65;
+        parts.handL = handL; parts.handR = handR;
+
+        g.add(cloak, head, wisp, eyeL, eyeR, handL, handR);
+
+      } else if (type.id === 'wolf') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 1.45), baseMat);
+        body.position.y = 0.72;
+        // 首回りの豊かなタテガミ
+        const maneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+        const mane = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.78, 0.6), maneMat);
+        mane.position.set(0, 0.8, 0.45);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 0.6), baseMat);
+        head.position.set(0, 1.1, 0.85);
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.45), baseMat);
+        snout.position.set(0, 0.98, 1.32);
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.1), darkMat);
+        nose.position.set(0, 1.08, 1.54);
+
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 4), baseMat);
+        earL.position.set(-0.2, 1.48, 0.78);
+        const earR = earL.clone(); earR.position.x = 0.2;
+
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.05), eyeMat);
+        eyeL.position.set(-0.19, 1.2, 1.12);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.19;
+
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.75, 5), maneMat);
+        tail.rotation.x = -1.2; tail.position.set(0, 0.75, -0.9);
+        parts.tail = tail;
+
+        // 4本の脚
+        const fLegL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.18), baseMat);
+        fLegL.position.set(-0.25, 0.26, 0.5);
+        const fLegR = fLegL.clone(); fLegR.position.x = 0.25;
+        const bLegL = fLegL.clone(); bLegL.position.set(-0.25, 0.26, -0.5);
+        const bLegR = fLegL.clone(); bLegR.position.set(0.25, 0.26, -0.5);
+        parts.fLegL = fLegL; parts.fLegR = fLegR; parts.bLegL = bLegL; parts.bLegR = bLegR;
+
+        g.add(body, mane, head, snout, nose, earL, earR, eyeL, eyeR, tail, fLegL, fLegR, bLegL, bLegR);
+
+      } else if (type.id === 'spider') {
+        const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 14), baseMat);
+        abdomen.scale.set(1.1, 0.85, 1.4); abdomen.position.set(0, 0.6, -0.45);
+        // 毒液のストライプ模様
+        const stripeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.6), stripeMat);
+        stripe.position.set(0, 1.08, -0.45);
+
+        const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), baseMat);
+        thorax.position.set(0, 0.52, 0.42);
+
+        // 8つの赤い複眼
+        [[-0.16, 0.62], [-0.06, 0.65], [0.06, 0.65], [0.16, 0.62], [-0.12, 0.53], [0.12, 0.53], [-0.04, 0.54], [0.04, 0.54]].forEach(ep => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+          eye.position.set(ep[0], ep[1], 0.78);
+          g.add(eye);
+        });
+
+        const fangL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 4), boneMat);
+        fangL.rotation.x = Math.PI * 0.85; fangL.position.set(-0.12, 0.35, 0.82);
+        const fangR = fangL.clone(); fangR.position.x = 0.12;
+
+        g.add(abdomen, stripe, thorax, fangL, fangR);
+
+        // 8本の脚（アニメーション用）
+        parts.legs = [];
+        for (let i = 0; i < 4; i++) {
+          const zOffset = 0.42 - i * 0.28;
+          [-1, 1].forEach(side => {
+            const legGroup = new THREE.Group();
+            legGroup.position.set(side * 0.4, 0.52, zOffset);
+            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.75, 6), baseMat);
+            upper.position.set(side * 0.32, 0.15, 0); upper.rotation.z = side * -0.85;
+            const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.8, 6), baseMat);
+            lower.position.set(side * 0.68, -0.22, 0); lower.rotation.z = side * 0.35;
+            legGroup.add(upper, lower);
+            g.add(legGroup);
+            parts.legs.push({ group: legGroup, side, index: i });
+          });
+        }
+
+      } else if (type.id === 'mimic') {
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0x54361c, roughness: 0.7 });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.68, 0.88), chestMat);
+        box.position.y = 0.38;
+        const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.12, 0.92), goldAccentMat);
+        goldBand.position.y = 0.68;
+
+        // 開閉する蓋
+        const lidPivot = new THREE.Group();
+        lidPivot.position.set(0, 0.72, -0.42);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.34, 0.9), chestMat);
+        lid.position.set(0, 0.17, 0.42);
+        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.1), goldAccentMat);
+        lock.position.set(0, 0.1, 0.88);
+        lid.add(lock);
+
+        // 上下の鋭いギザギザ歯
+        for (let i = -3; i <= 3; i++) {
+          const tTop = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 4), boneMat);
+          tTop.rotation.x = Math.PI; tTop.position.set(i * 0.15, 0, 0.84);
+          lid.add(tTop);
+          const tBot = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 4), boneMat);
+          tBot.position.set(i * 0.15, 0.74, 0.4);
+          g.add(tBot);
+        }
+
+        lidPivot.add(lid);
+        parts.lid = lidPivot;
+
+        // 怪しくうねる舌
+        const tongueMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 });
+        const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.8), tongueMat);
+        tongue.position.set(0, 0.72, 0.45);
+        parts.tongue = tongue;
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), eyeMat);
+        eyeL.position.set(-0.25, 0.86, 0.38);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.25;
+
+        g.add(box, goldBand, lidPivot, tongue, eyeL, eyeR);
+
+      } else if (type.id === 'bat') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), baseMat);
+        body.scale.set(0.9, 1.25, 0.9); body.position.y = 1.6;
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 4), baseMat);
+        earL.position.set(-0.2, 2.15, 0); earL.rotation.z = 0.25;
+        const earR = earL.clone(); earR.position.x = 0.2; earR.rotation.z = -0.25;
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat);
+        eyeL.position.set(-0.14, 1.75, 0.34);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
+
+        // 骨格つきの大きな翼（羽ばたき用）
+        function createBatWing(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.3, 1.7, 0);
+          const wingMem = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 0.65), baseMat);
+          wingMem.position.set(side * 0.6, -0.05, -0.05);
+          const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 1.25, 5), darkMat);
+          bone.rotation.z = Math.PI / 2; bone.position.set(side * 0.6, 0.05, 0.2);
+          pivot.add(wingMem, bone);
+          return pivot;
+        }
+        parts.wingL = createBatWing(-1);
+        parts.wingR = createBatWing(1);
+
+        g.add(body, earL, earR, eyeL, eyeR, parts.wingL, parts.wingR);
+
+      } else if (type.id === 'golem') {
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.95 });
+        const mossMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.9 });
+        const runeMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+        parts.runeMat = runeMat;
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 1.15), rockMat);
+        torso.position.y = 1.55;
+        const mossPatch = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.2, 0.9), mossMat);
+        mossPatch.position.set(-0.1, 2.35, 0);
+
+        // 胸の光る古代ルーン（鼓動パルス）
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), runeMat);
+        core.position.set(0, 1.6, 0.6);
+        parts.core = core;
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.68, 0.8), rockMat);
+        head.position.y = 2.62;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.08), runeMat);
+        visor.position.set(0, 2.65, 0.41);
+
+        // 重厚な腕
+        function createGolemArm(side) {
+          const armPivot = new THREE.Group();
+          armPivot.position.set(side * 1.25, 2.1, 0.1);
+          const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), rockMat);
+          const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.55), rockMat);
+          upperArm.position.y = -0.75;
+          const fist = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.65), rockMat);
+          fist.position.y = -1.65;
+          armPivot.add(shoulder, upperArm, fist);
+          return armPivot;
+        }
+        parts.armL = createGolemArm(-1);
+        parts.armR = createGolemArm(1);
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.58), rockMat);
+        legL.position.set(-0.46, 0.34, 0);
+        const legR = legL.clone(); legR.position.x = 0.46;
+        parts.legL = legL; parts.legR = legR;
+
+        g.add(torso, mossPatch, core, head, visor, parts.armL, parts.armR, legL, legR);
+
+      } else if (type.id === 'dragon') {
+        const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 });
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, side: THREE.DoubleSide });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 2.2), baseMat);
+        body.position.y = 1.35;
+        const belly = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 1.9), bellyMat);
+        belly.position.set(0, 0.75, 0.08);
+
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.72), baseMat);
+        neck.rotation.x = 0.28; neck.position.set(0, 2.15, 1.0);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 1.0), baseMat);
+        head.position.set(0, 2.8, 1.35);
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.9), bellyMat);
+        jaw.position.set(0, 2.45, 1.38);
+
+        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.8, 6), boneMat);
+        hornL.rotation.x = -0.45; hornL.position.set(-0.28, 3.3, 0.95);
+        const hornR = hornL.clone(); hornR.position.x = 0.28;
+
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.08), eyeMat);
+        eyeL.position.set(-0.38, 2.88, 1.6);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.38;
+
+        // 迫力ある巨大翼（羽ばたき用）
+        function createDragonWing(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.7, 1.95, -0.1);
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.4), wingMat);
+          wing.position.set(side * 1.1, 0, 0); wing.rotation.z = side * 0.15;
+          pivot.add(wing);
+          return pivot;
+        }
+        parts.wingL = createDragonWing(-1);
+        parts.wingR = createDragonWing(1);
+
+        // 尻尾（S字ウェーブ用）
+        const tailGroup = new THREE.Group();
+        tailGroup.position.set(0, 1.15, -1.1);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.44, 2.0, 6), baseMat);
+        tail.rotation.x = -Math.PI / 2.2; tail.position.set(0, 0, -1.0);
+        tailGroup.add(tail);
+        parts.tail = tailGroup;
+
+        // 4本の強靭な足
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.72, 0.42), baseMat);
+        legL.position.set(-0.52, 0.36, 0.7);
+        const legR = legL.clone(); legR.position.x = 0.52;
+        const bLegL = legL.clone(); bLegL.position.z = -0.7;
+        const bLegR = legR.clone(); bLegR.position.z = -0.7;
+        parts.legL = legL; parts.legR = legR; parts.bLegL = bLegL; parts.bLegR = bLegR;
+
+        g.add(body, belly, neck, head, jaw, hornL, hornR, eyeL, eyeR, parts.wingL, parts.wingR, tailGroup, legL, legR, bLegL, bLegR);
+      }
+
+      // --- 頭上3Dヘルスバー（HPゲージ）の追加 ---
+      const hpBarGroup = new THREE.Group();
+      hpBarGroup.position.y = type.radius * 2.2 + 0.5;
+      const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.16), new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide }));
+      const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.12), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
+      hpFill.position.z = 0.01;
+      hpBarGroup.add(hpBg, hpFill);
+      g.add(hpBarGroup);
+      parts.hpFill = hpFill;
+      parts.hpBarGroup = hpBarGroup;
+
+      g.traverse(obj => {
+        if (obj.isMesh && obj !== parts.hpFill && obj !== parts.hpBg) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+
+      return { mesh: g, parts };
+    }
+
+    function spawnMonster(typeIndex, x, z) {
+      const type = MONSTER_TYPES[typeIndex % MONSTER_TYPES.length];
+      const { mesh, parts } = buildHighQualityMonster(type);
+      mesh.position.set(x, 0, z);
+      scene.add(mesh);
+      monsters.push({
+        type,
+        mesh,
+        parts,
+        hp: type.hp,
+        maxHp: type.hp,
+        phase: Math.random() * Math.PI * 2,
+        hitFlash: 0
+      });
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      const dist = 14 + (i % 3) * 5;
+      spawnMonster(i, Math.cos(angle) * dist, Math.sin(angle) * dist);
+    }
+
+    // --- 7. 攻撃とダメージシステム ---
+    const projectiles = [];
+    const projGeo = new THREE.SphereGeometry(0.3, 10, 10);
+    const projMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    let attackTimer = 0;
+    let attackCooldown = 0;
+    const logEl = document.getElementById('log');
+    const scoreEl = document.getElementById('score');
+    const killsEl = document.getElementById('kills');
+    const hpEl = document.getElementById('hp-bar');
+
+    let score = 0;
+    let kills = 0;
+    let playerHp = 100;
+    let invincibleTimer = 0;
+
+    function triggerAttack() {
+      if (attackCooldown > 0) return;
+      attackTimer = 0.25;
+      attackCooldown = 0.35;
+
+      const dir = new THREE.Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
+      const bullet = new THREE.Mesh(projGeo, projMat);
+      bullet.position.set(player.position.x + dir.x * 1.1, player.position.y + 1.1, player.position.z + dir.z * 1.1);
+      scene.add(bullet);
+      projectiles.push({ mesh: bullet, dir, life: 1.2 });
+
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        const toEnemy = new THREE.Vector3().subVectors(m.mesh.position, player.position);
+        toEnemy.y = 0;
+        const dist = toEnemy.length();
+        if (dist < 3.5 + m.type.radius) {
+          toEnemy.normalize();
+          if (dir.dot(toEnemy) > 0.15 || dist < 1.8) {
+            damageMonster(i, 25, dir);
+          }
+        }
+      }
+    }
+
+    function damageMonster(index, dmg, knockDir) {
+      const m = monsters[index];
+      m.hp -= dmg;
+      m.hitFlash = 0.16;
+      m.mesh.position.x += knockDir.x * 1.3;
+      m.mesh.position.z += knockDir.z * 1.3;
+
+      // 頭上HPバー更新
+      const hpPct = Math.max(0, m.hp / m.maxHp);
+      m.parts.hpFill.scale.x = hpPct;
+      m.parts.hpFill.position.x = -(1 - hpPct) * 0.58;
+      if (hpPct < 0.3) m.parts.hpFill.material.color.setHex(0xef4444);
+      else if (hpPct < 0.6) m.parts.hpFill.material.color.setHex(0xeab308);
+
+      if (m.hp <= 0) {
+        logEl.textContent = `★ ${m.type.name} を討伐！ (+${m.type.reward} COIN)`;
+        score += m.type.reward;
+        kills += 1;
+        scoreEl.textContent = `COIN: ${score}`;
+        killsEl.textContent = `討伐: ${kills}`;
+        
+        // 撃破パーティクル
+        createDeathExplosion(m.mesh.position, m.type.color);
+        spawnCoin(m.mesh.position.x, 0.8, m.mesh.position.z);
+
+        scene.remove(m.mesh);
+        monsters.splice(index, 1);
+
+        const nextType = Math.floor(Math.random() * MONSTER_TYPES.length);
+        const angle = Math.random() * Math.PI * 2;
+        spawnMonster(nextType, Math.cos(angle) * 23, Math.sin(angle) * 23);
+      } else {
+        logEl.textContent = `${m.type.name} に ${dmg} ダメージ！ (HP: ${m.hp}/${m.maxHp})`;
+      }
+    }
+
+    // --- 8. 入力操作 ---
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') triggerJump();
+      if (e.code === 'KeyJ' || e.code === 'Enter') triggerAttack();
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    const stickArea = document.getElementById('stick-area');
+    const stickKnob = document.getElementById('stick-knob');
+    let stickVec = { x: 0, y: 0 };
+    let stickTouchId = null;
+
+    stickArea.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const touch = e.changedTouches[0];
+      stickTouchId = touch.identifier;
+      updateStick(touch);
+    }, { passive: false });
+
+    stickArea.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === stickTouchId) updateStick(touch);
+      }
+    }, { passive: false });
+
+    function resetStick() {
+      stickTouchId = null;
+      stickVec = { x: 0, y: 0 };
+      stickKnob.style.transform = `translate(0px, 0px)`;
+    }
+    stickArea.addEventListener('touchend', resetStick);
+    stickArea.addEventListener('touchcancel', resetStick);
+
+    function updateStick(touch) {
+      const rect = stickArea.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 35;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      stickVec.x = dx / maxR;
+      stickVec.y = dy / maxR;
+    }
+
+    document.getElementById('jump-btn').addEventListener('touchstart', e => { e.preventDefault(); triggerJump(); }, { passive: false });
+    document.getElementById('jump-btn').addEventListener('mousedown', triggerJump);
+    document.getElementById('atk-btn').addEventListener('touchstart', e => { e.preventDefault(); triggerAttack(); }, { passive: false });
+    document.getElementById('atk-btn').addEventListener('mousedown', triggerAttack);
+
+    // --- 9. メインループ ---
+    let velocityY = 0;
+    let isGrounded = false;
+    let walkTime = 0;
+
+    function triggerJump() {
+      if (isGrounded) { velocityY = 11.5; isGrounded = false; }
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (attackCooldown > 0) attackCooldown -= dt;
+      if (invincibleTimer > 0) invincibleTimer -= dt;
+
+      // 斬撃モーション
+      if (attackTimer > 0) {
+        attackTimer -= dt;
+        armR.rotation.x = -1.8 + (0.25 - attackTimer) * 10;
+        slashMat.opacity = (attackTimer / 0.25) * 0.9;
+      } else {
+        slashMat.opacity = 0;
+      }
+
+      // プレイヤー移動計算
+      let moveX = stickVec.x;
+      let moveZ = stickVec.y;
+      if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
+      if (keys['ArrowUp'] || keys['KeyW']) moveZ -= 1;
+      if (keys['ArrowDown'] || keys['KeyS']) moveZ += 1;
+
+      const len = Math.hypot(moveX, moveZ);
+      if (len > 1) { moveX /= len; moveZ /= len; }
+
+      const speed = 7.8;
+      player.position.x = Math.max(-32, Math.min(32, player.position.x + moveX * speed * dt));
+      player.position.z = Math.max(-32, Math.min(32, player.position.z + moveZ * speed * dt));
+
+      if (len > 0.05) {
+        const targetAngle = Math.atan2(moveX, moveZ);
+        let diff = targetAngle - player.rotation.y;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.rotation.y += diff * 12 * dt;
+
+        walkTime += dt * 12;
+        const swing = Math.sin(walkTime) * 0.7;
+        legL.rotation.x = swing;
+        legR.rotation.x = -swing;
+        armL.rotation.x = -swing * 0.8;
+        if (attackTimer <= 0) armR.rotation.x = swing * 0.8;
+        cape.rotation.x = 0.38 + Math.sin(walkTime * 1.5) * 0.12;
+      } else {
+        legL.rotation.x *= 0.8;
+        legR.rotation.x *= 0.8;
+        armL.rotation.x *= 0.8;
+        if (attackTimer <= 0) armR.rotation.x *= 0.8;
+        cape.rotation.x += (0.18 - cape.rotation.x) * 8 * dt;
+      }
+
+      // 重力と台当たり判定
+      velocityY -= 28 * dt;
+      player.position.y += velocityY * dt;
+
+      let groundHeight = 0;
+      for (const p of platforms) {
+        if (
+          player.position.x > p.minX - 0.3 && player.position.x < p.maxX + 0.3 &&
+          player.position.z > p.minZ - 0.3 && player.position.z < p.maxZ + 0.3 &&
+          player.position.y >= p.topY - 0.25 && velocityY <= 0
+        ) {
+          groundHeight = Math.max(groundHeight, p.topY);
+        }
+      }
+      if (player.position.y <= groundHeight) {
+        player.position.y = groundHeight;
+        velocityY = 0;
+        isGrounded = true;
+      } else {
+        isGrounded = false;
+      }
+
+      // 弾の更新
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.dir, 19 * dt);
+        let hit = false;
+        for (let j = monsters.length - 1; j >= 0; j--) {
+          const m = monsters[j];
+          const dx = p.mesh.position.x - m.mesh.position.x;
+          const dz = p.mesh.position.z - m.mesh.position.z;
+          if (Math.hypot(dx, dz) < m.type.radius + 0.5) {
+            damageMonster(j, 15, p.dir);
+            hit = true;
+            break;
+          }
+        }
+        if (hit || p.life <= 0) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // 破片パーティクル更新
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        pt.vel.y -= 15 * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.mesh.rotation.x += 6 * dt;
+        pt.mesh.scale.multiplyScalar(0.96);
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // --- モンスターAI & リッチ固有アニメーション更新 ---
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        m.phase += dt * 5.5;
+
+        // 常にカメラを向く頭上HPバー
+        m.parts.hpBarGroup.quaternion.copy(camera.quaternion);
+
+        const toPlayer = new THREE.Vector3().subVectors(player.position, m.mesh.position);
+        toPlayer.y = 0;
+        const dist = toPlayer.length();
+
+        if (dist > 0.1) {
+          toPlayer.normalize();
+          m.mesh.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+          const moveSpd = dist < 20 ? m.type.speed : m.type.speed * 0.35;
+          m.mesh.position.x += toPlayer.x * moveSpd * dt;
+          m.mesh.position.z += toPlayer.z * moveSpd * dt;
+        }
+
+        // --- モンスター別 固有モーション制御 ---
+        const p = m.parts;
+        const ph = m.phase;
+
+        if (m.type.id === 'slime') {
+          // ジャンプ＆着地時のプルプル（Squash & Stretch）
+          const jumpSin = Math.sin(ph);
+          const bounce = Math.abs(jumpSin);
+          m.mesh.position.y = bounce * 0.75;
+          if (bounce < 0.25) {
+            p.body.scale.set(1.3, 0.7, 1.3); // 潰れる
+          } else {
+            p.body.scale.set(0.85, 1.25, 0.85); // 伸びる
+          }
+          p.core.position.y = 0.6 + Math.sin(ph * 1.5) * 0.08;
+
+        } else if (m.type.id === 'goblin') {
+          m.mesh.position.y = Math.abs(Math.sin(ph)) * 0.15;
+          p.armR.rotation.x = Math.sin(ph) * 0.8;
+          p.legL.rotation.x = Math.sin(ph) * 0.6;
+          p.legR.rotation.x = -Math.sin(ph) * 0.6;
+
+        } else if (m.type.id === 'skeleton') {
+          m.mesh.position.y = Math.abs(Math.sin(ph * 1.2)) * 0.12;
+          p.armR.rotation.x = -0.3 + Math.sin(ph) * 0.4;
+          p.armL.rotation.x = 0.2 + Math.cos(ph) * 0.3;
+          p.legL.rotation.x = Math.sin(ph) * 0.6;
+          p.legR.rotation.x = -Math.sin(ph) * 0.6;
+
+        } else if (m.type.id === 'ghost') {
+          m.mesh.position.y = 0.45 + Math.sin(ph * 0.8) * 0.35;
+          m.mesh.rotation.z = Math.sin(ph * 0.5) * 0.18; // ゆらゆら傾く
+          p.cloak.rotation.z = Math.sin(ph) * 0.15;
+          p.handL.rotation.x = -0.5 + Math.sin(ph) * 0.3;
+          p.handR.rotation.x = -0.5 - Math.sin(ph) * 0.3;
+          p.wisp.position.y = 1.2 + Math.sin(ph * 2) * 0.1;
+
+        } else if (m.type.id === 'wolf') {
+          m.mesh.position.y = Math.abs(Math.sin(ph * 1.5)) * 0.15;
+          const wSwing = Math.sin(ph * 1.5) * 0.7;
+          p.fLegL.rotation.x = wSwing; p.fLegR.rotation.x = -wSwing;
+          p.bLegL.rotation.x = -wSwing; p.bLegR.rotation.x = wSwing;
+          p.tail.rotation.y = Math.sin(ph * 2) * 0.4;
+
+        } else if (m.type.id === 'spider') {
+          m.mesh.position.y = 0.05 + Math.sin(ph * 2) * 0.05;
+          p.legs.forEach(leg => {
+            const legPhase = ph * 2 + (leg.index % 2 === 0 ? 0 : Math.PI) + (leg.side === 1 ? 0.5 : 0);
+            leg.group.rotation.x = Math.sin(legPhase) * 0.35;
+            leg.group.rotation.y = Math.cos(legPhase) * 0.2;
+          });
+
+        } else if (m.type.id === 'mimic') {
+          m.mesh.position.y = Math.abs(Math.sin(ph)) * 0.2;
+          p.lid.rotation.x = -Math.abs(Math.sin(ph * 1.2)) * 0.7; // 口を開閉
+          p.tongue.rotation.y = Math.sin(ph * 2) * 0.35;
+
+        } else if (m.type.id === 'bat') {
+          m.mesh.position.y = 0.6 + Math.sin(ph * 0.8) * 0.35;
+          const flap = Math.sin(ph * 2.5) * 0.7;
+          p.wingL.rotation.z = -flap;
+          p.wingR.rotation.z = flap;
+
+        } else if (m.type.id === 'golem') {
+          m.mesh.position.y = Math.abs(Math.sin(ph * 0.6)) * 0.12;
+          const gSwing = Math.sin(ph * 0.6) * 0.4;
+          p.armL.rotation.x = gSwing; p.armR.rotation.x = -gSwing;
+          p.legL.rotation.x = -gSwing; p.legR.rotation.x = gSwing;
+          // ルーン明滅
+          const pulse = (Math.sin(ph * 1.5) + 1) * 0.5;
+          p.core.scale.setScalar(0.9 + pulse * 0.2);
+
+        } else if (m.type.id === 'dragon') {
+          m.mesh.position.y = 0.2 + Math.abs(Math.sin(ph * 0.8)) * 0.2;
+          const dFlap = Math.sin(ph * 1.2) * 0.45;
+          p.wingL.rotation.z = 0.15 - dFlap;
+          p.wingR.rotation.z = -0.15 + dFlap;
+          p.tail.rotation.y = Math.sin(ph * 0.8) * 0.45; // 尻尾のうねり
+          const dWalk = Math.sin(ph * 0.8) * 0.4;
+          p.legL.rotation.x = dWalk; p.legR.rotation.x = -dWalk;
+          p.bLegL.rotation.x = -dWalk; p.bLegR.rotation.x = dWalk;
+        }
+
+        // 被弾ヒットフラッシュ
+        if (m.hitFlash > 0) {
+          m.hitFlash -= dt;
+          m.mesh.scale.set(1.18, 0.88, 1.18);
+        } else {
+          m.mesh.scale.set(1, 1, 1);
+        }
+
+        // プレイヤーへの接触ダメージ
+        if (dist < m.type.radius + 0.55 && Math.abs(player.position.y - m.mesh.position.y) < 1.4 && invincibleTimer <= 0) {
+          playerHp = Math.max(0, playerHp - 10);
+          invincibleTimer = 1.0;
+          hpEl.textContent = `HP: ${playerHp}`;
+          hpEl.style.color = playerHp <= 30 ? '#ff5555' : '#7fff7f';
+          logEl.textContent = `痛恨！ ${m.type.name} から攻撃を受けた！ (-10 HP)`;
+          if (playerHp <= 0) {
+            logEl.textContent = `力尽きてしまった... リスタートします`;
+            playerHp = 100;
+            hpEl.textContent = `HP: 100`;
+            hpEl.style.color = '#7fff7f';
+            player.position.set(0, 2, 0);
+          }
+        }
+      }
+
+      // コイン回収
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.rotation.y += 3.5 * dt;
+        if (player.position.distanceTo(c.position) < 1.4) {
+          scene.remove(c);
+          coins.splice(i, 1);
+          score += 10;
+          scoreEl.textContent = `COIN: ${score}`;
+          spawnCoin((Math.random() - 0.5) * 44, 0.8, (Math.random() - 0.5) * 44);
+        }
+      }
+
+      // カメラのスムーズ追従
+      camera.position.lerp(
+        new THREE.Vector3(player.position.x, player.position.y + 6.2, player.position.z + 10.8),
+        6 * dt
+      );
+      camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
 </body>
 </html>
