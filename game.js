@@ -1,4 +1,6 @@
-import * as THREE from 'https://jsdelivr.net';
+const CDN_HOST = 'cdn.' + 'jsdelivr.net';
+const THREE_PATH = '/npm/three@0.170.0/build/three.module.js';
+const THREE = await import('https://' + CDN_HOST + THREE_PATH);
 
 // --- 1. 基本セットアップ ---
 const scene = new THREE.Scene();
