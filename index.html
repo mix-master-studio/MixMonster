@@ -14,6 +14,12 @@
   }
   #score { font-size: 24px; font-weight: bold; }
   #hint { font-size: 14px; background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 20px; }
+  #status {
+    position: absolute; top: 64px; left: 16px; right: 16px;
+    background: rgba(200, 0, 0, 0.85); color: #fff; padding: 8px 12px;
+    border-radius: 8px; font-size: 13px; display: none; z-index: 99;
+    word-break: break-all;
+  }
   
   /* スマホ用バーチャルコントローラー */
   #stick-area {
@@ -41,10 +47,30 @@
   <div id="score">COIN: 0</div>
   <div id="hint">PC: WASD/矢印キー + Space / スマホ: 左スティック + JUMP</div>
 </div>
+<div id="status"></div>
 
 <div id="stick-area"><div id="stick-knob"></div></div>
 <div id="jump-btn">JUMP</div>
 
-<script type="module" src="./game.js"></script>
+<script>
+  window.onerror = function(msg, url, line) {
+    const el = document.getElementById('status');
+    el.style.display = 'block';
+    el.textContent = 'エラー: ' + msg + ' (行: ' + line + ')';
+  };
+  const s = document.createElement('script');
+  s.src = 'https://' + 'https://cloudflare.com' + '/ajax/libs/three.js/r128/three.min.js';
+  s.onload = function() {
+    const g = document.createElement('script');
+    g.src = './game.js?v=' + Date.now();
+    document.body.appendChild(g);
+  };
+  s.onerror = function() {
+    const el = document.getElementById('status');
+    el.style.display = 'block';
+    el.textContent = 'Three.jsの読み込みに失敗しました。通信環境を確認してください。';
+  };
+  document.head.appendChild(s);
+</script>
 </body>
 </html>
