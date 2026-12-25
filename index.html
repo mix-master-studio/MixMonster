@@ -9,21 +9,19 @@
   body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; touch-action: none; }
   #ui {
     position: absolute; top: 14px; left: 14px; right: 14px;
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-    gap: 8px; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: 6px; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
   }
   .panel {
-    background: rgba(0,0,0,0.45); padding: 8px 14px; border-radius: 14px;
-    font-size: 16px; font-weight: bold;
+    background: rgba(0,0,0,0.45); padding: 7px 12px; border-radius: 12px;
+    font-size: 15px; font-weight: bold;
   }
   #hp-bar { color: #7fff7f; }
   #log {
-    position: absolute; top: 64px; left: 14px;
-    background: rgba(0,0,0,0.4); color: #ffe066; padding: 5px 12px;
-    border-radius: 10px; font-size: 13px; pointer-events: none;
+    background: rgba(0,0,0,0.45); color: #ffe066; padding: 6px 12px;
+    border-radius: 10px; font-size: 13px;
   }
   #status {
-    position: absolute; top: 105px; left: 14px; right: 14px;
     background: rgba(200, 0, 0, 0.85); color: #fff; padding: 8px 12px;
     border-radius: 8px; font-size: 13px; display: none; z-index: 99;
   }
@@ -60,9 +58,9 @@
     <span id="hp-bar">HP: 100</span> ｜ <span id="score">COIN: 0</span> ｜ <span id="kills">討伐: 0</span>
   </div>
   <div class="panel" style="font-size:12px;">PC: WASD移動 / Spaceジャンプ / J攻撃</div>
+  <div id="log">モンスターが10種類出現中！ATTACKで攻撃しよう</div>
+  <div id="status"></div>
 </div>
-<div id="log">モンスターが10種類出現中！ATTACKで攻撃しよう</div>
-<div id="status"></div>
 
 <div id="stick-area"><div id="stick-knob"></div></div>
 <div id="jump-btn">JUMP</div>
@@ -75,7 +73,7 @@
     el.textContent = 'エラー: ' + msg + ' (行: ' + line + ')';
   };
   const s = document.createElement('script');
-  s.src = 'https://' + 'https://cloudflare.com' + '/ajax/libs/three.js/r128/three.min.js';
+  s.src = 'https://cloudflare.com';
   s.onload = function() {
     const g = document.createElement('script');
     g.src = './game.js?v=' + Date.now();
