@@ -3,25 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>3Dキャラ コイン集めゲーム</title>
+<title>3Dモンスターバトル</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; touch-action: none; }
   #ui {
-    position: absolute; top: 16px; left: 16px; right: 16px;
-    display: flex; justify-content: space-between; align-items: center;
-    pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 8px; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
   }
-  #score { font-size: 24px; font-weight: bold; }
-  #hint { font-size: 14px; background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 20px; }
+  .panel {
+    background: rgba(0,0,0,0.45); padding: 8px 14px; border-radius: 14px;
+    font-size: 16px; font-weight: bold;
+  }
+  #hp-bar { color: #7fff7f; }
+  #log {
+    position: absolute; top: 64px; left: 14px;
+    background: rgba(0,0,0,0.4); color: #ffe066; padding: 5px 12px;
+    border-radius: 10px; font-size: 13px; pointer-events: none;
+  }
   #status {
-    position: absolute; top: 64px; left: 16px; right: 16px;
+    position: absolute; top: 105px; left: 14px; right: 14px;
     background: rgba(200, 0, 0, 0.85); color: #fff; padding: 8px 12px;
     border-radius: 8px; font-size: 13px; display: none; z-index: 99;
-    word-break: break-all;
   }
-  
-  /* スマホ用バーチャルコントローラー */
   #stick-area {
     position: absolute; bottom: 24px; left: 24px; width: 120px; height: 120px;
     background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255, 255, 255, 0.5);
@@ -32,25 +37,36 @@
     background: rgba(255, 255, 255, 0.85); border-radius: 50%; pointer-events: none;
   }
   #jump-btn {
-    position: absolute; bottom: 36px; right: 28px; width: 88px; height: 88px;
-    background: rgba(255, 165, 0, 0.85); border: 3px solid #fff; border-radius: 50%;
-    color: #fff; font-size: 16px; font-weight: bold;
+    position: absolute; bottom: 26px; right: 122px; width: 76px; height: 76px;
+    background: rgba(255, 165, 0, 0.88); border: 3px solid #fff; border-radius: 50%;
+    color: #fff; font-size: 14px; font-weight: bold;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer;
   }
-  #jump-btn:active { transform: scale(0.92); background: rgba(255, 140, 0, 0.95); }
+  #atk-btn {
+    position: absolute; bottom: 34px; right: 22px; width: 88px; height: 88px;
+    background: rgba(235, 55, 55, 0.9); border: 3px solid #fff; border-radius: 50%;
+    color: #fff; font-size: 15px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35); cursor: pointer;
+  }
+  #jump-btn:active, #atk-btn:active { transform: scale(0.92); }
 </style>
 </head>
 <body>
 
 <div id="ui">
-  <div id="score">COIN: 0</div>
-  <div id="hint">PC: WASD/矢印キー + Space / スマホ: 左スティック + JUMP</div>
+  <div class="panel">
+    <span id="hp-bar">HP: 100</span> ｜ <span id="score">COIN: 0</span> ｜ <span id="kills">討伐: 0</span>
+  </div>
+  <div class="panel" style="font-size:12px;">PC: WASD移動 / Spaceジャンプ / J攻撃</div>
 </div>
+<div id="log">モンスターが10種類出現中！ATTACKで攻撃しよう</div>
 <div id="status"></div>
 
 <div id="stick-area"><div id="stick-knob"></div></div>
 <div id="jump-btn">JUMP</div>
+<div id="atk-btn">ATTACK</div>
 
 <script>
   window.onerror = function(msg, url, line) {
@@ -68,7 +84,7 @@
   s.onerror = function() {
     const el = document.getElementById('status');
     el.style.display = 'block';
-    el.textContent = 'Three.jsの読み込みに失敗しました。通信環境を確認してください。';
+    el.textContent = 'Three.jsの読み込みに失敗しました。';
   };
   document.head.appendChild(s);
 </script>
