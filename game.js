@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'https://jsdelivr.net';
 
 // --- 1. 基本セットアップ ---
 const scene = new THREE.Scene();
