@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>64x64 高精細モンスターお散歩RPG</title>
+  <title>64x64 高精細4方向モンスターRPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -13,7 +13,7 @@
     body {
       margin: 0;
       padding: 0;
-      background-color: #121220;
+      background-color: #0f172a;
       color: #ffffff;
       font-family: sans-serif;
       height: 100vh;
@@ -24,14 +24,11 @@
       touch-action: manipulation;
     }
 
-    /* 上画面：フィールドエリア（55%） */
+    /* 上画面：フィールド（55%） */
     .top-screen {
       flex: 55;
       background-color: #1a2e1a;
-      border-bottom: 4px solid #0f3460;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      border-bottom: 4px solid #1e293b;
       position: relative;
       overflow: hidden;
     }
@@ -45,16 +42,16 @@
       position: absolute;
       top: 10px;
       left: 10px;
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 2px solid #38bdf8;
       border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 13px;
+      padding: 5px 10px;
+      font-size: 12px;
       font-weight: bold;
       pointer-events: none;
     }
 
-    /* 下画面：操作＆選択パネル（45%） */
+    /* 下画面：操作パネル（45%） */
     .bottom-screen {
       flex: 45;
       background-color: #16213e;
@@ -64,8 +61,6 @@
       justify-content: space-evenly;
       padding: 8px 12px;
     }
-
-    /* モンスター選択タブ */
     .selector {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -74,16 +69,14 @@
       max-width: 400px;
     }
     .mon-btn {
-      background-color: #1a1a2e;
+      background-color: #1e293b;
       color: #94a3b8;
-      border: 2px solid #0f3460;
+      border: 2px solid #334155;
       border-radius: 8px;
       padding: 8px 2px;
       font-size: 12px;
       font-weight: bold;
-      text-align: center;
       cursor: pointer;
-      transition: 0.1s;
     }
     .mon-btn.active {
       background-color: #0284c7;
@@ -91,11 +84,9 @@
       border-color: #7dd3fc;
       box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
     }
-
-    /* 十字キー */
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 62px);
+      grid-template-columns: repeat(3, 64px);
       grid-template-rows: repeat(3, 52px);
       gap: 6px;
     }
@@ -117,20 +108,16 @@
       border-bottom-width: 2px;
       transform: translateY(3px);
     }
-    .empty {
-      visibility: hidden;
-    }
+    .empty { visibility: hidden; }
   </style>
 </head>
 <body>
 
-  <!-- 上画面：フィールド -->
   <div class="top-screen" id="topScreen">
-    <div class="status-badge" id="statusBadge">操作中: スライム (64×64)</div>
+    <div class="status-badge" id="statusBadge">スライム｜前向き</div>
     <canvas id="gameCanvas"></canvas>
   </div>
 
-  <!-- 下画面：コントローラー -->
   <div class="bottom-screen">
     <div class="selector" id="selector"></div>
     <div class="dpad">
@@ -163,47 +150,53 @@
 
   const PALETTE = {
     '.': null,
-    'K': '#111827',
+    'K': '#0f172a',
     'W': '#ffffff',
-    'G': '#cbd5e1',
-    'D': '#64748b',
-    'S': '#00d2ff',
-    'L': '#80f0ff',
+    'G': '#e2e8f0',
+    'D': '#94a3b8',
+    'X': '#475569',
+    'L': '#a5f3fc',
+    'S': '#06b6d4',
     'B': '#0284c7',
     'N': '#0369a1',
+    'V': '#d8b4fe',
     'P': '#9333ea',
-    'V': '#c084fc',
-    'M': '#581c87',
-    'R': '#ef4444',
-    'O': '#f97316',
-    'C': '#991b1b',
+    'M': '#6b21a8',
+    'Q': '#3b0764',
+    'U': '#fef08a',
     'Y': '#facc15',
-    'U': '#fef08a'
+    'O': '#f97316',
+    'R': '#ef4444',
+    'C': '#b91c1c',
+    'H': '#7f1d1d'
   };
 
   function createGrid() {
     return Array.from({ length: 64 }, () => Array(64).fill('.'));
   }
 
-  function fillEllipse(g, cx, cy, rx, ry, ch) {
+  function px(g, x, y, ch) {
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix >= 0 && ix < 64 && iy >= 0 && iy < 64) g[iy][ix] = ch;
+  }
+
+  function rect(g, x0, y0, w, h, ch) {
+    for (let y = Math.round(y0); y < Math.round(y0 + h); y++) {
+      for (let x = Math.round(x0); x < Math.round(x0 + w); x++) {
+        px(g, x, y, ch);
+      }
+    }
+  }
+
+  function ellipse(g, cx, cy, rx, ry, ch) {
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 64; x++) {
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0) {
-          g[y][x] = ch;
-        }
+        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0) g[y][x] = ch;
       }
     }
   }
 
-  function fillRect(g, x0, y0, w, h, ch) {
-    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(64, Math.floor(y0 + h)); y++) {
-      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(64, Math.floor(x0 + w)); x++) {
-        g[y][x] = ch;
-      }
-    }
-  }
-
-  function fillTriangle(g, x1, y1, x2, y2, x3, y3, ch) {
+  function tri(g, x1, y1, x2, y2, x3, y3, ch) {
     const minX = Math.max(0, Math.floor(Math.min(x1, x2, x3)));
     const maxX = Math.min(63, Math.ceil(Math.max(x1, x2, x3)));
     const minY = Math.max(0, Math.floor(Math.min(y1, y2, y3)));
@@ -220,242 +213,372 @@
     }
   }
 
-  function addOutline(g, outlineCh = 'K') {
-    const copy = g.map(r => [...r]);
+  function outline(g) {
+    const src = g.map(r => [...r]);
     const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
     for (let y = 1; y < 63; y++) {
       for (let x = 1; x < 63; x++) {
-        if (copy[y][x] === '.') {
+        if (src[y][x] === '.') {
           for (const [dx, dy] of dirs) {
-            if (copy[y + dy][x + dx] !== '.') {
-              g[y][x] = outlineCh;
-              break;
-            }
+            if (src[y + dy][x + dx] !== '.') { g[y][x] = 'K'; break; }
           }
         }
       }
     }
   }
-
-  // 1. スライム（64x64）
-  function buildSlime(squash) {
+  // 1. スライム（4方向高精細）
+  function buildSlime(dir, frame) {
     const g = createGrid();
-    const cy = squash ? 42 : 38;
-    const rx = squash ? 25 : 21;
-    const ry = squash ? 15 : 19;
+    const sq = frame === 1;
+    const cy = sq ? 43 : 39;
+    const rx = sq ? 24 : 20;
+    const ry = sq ? 14 : 18;
 
-    fillEllipse(g, 32, cy, rx, ry, 'S');
-    for (let y = cy + 3; y < 60; y++) {
-      for (let x = 4; x < 60; x++) {
-        if (g[y][x] === 'S') g[y][x] = y > cy + ry - 5 ? 'N' : 'B';
+    tri(g, 32, cy - ry - 5, 24, cy - ry + 4, 40, cy - ry + 4, 'S');
+    ellipse(g, 32, cy, rx, ry, 'S');
+
+    for (let y = cy + 2; y < 60; y++) {
+      for (let x = 5; x < 59; x++) {
+        if (g[y][x] === 'S') {
+          if (y > cy + ry - 4) g[y][x] = 'N';
+          else if (y > cy + 4) g[y][x] = 'B';
+        }
       }
     }
-    fillEllipse(g, 30, cy - ry * 0.35, rx * 0.65, ry * 0.45, 'L');
-    fillEllipse(g, 21, cy - ry * 0.45, 3.5, 2.5, 'W');
-    fillRect(g, 17, cy - ry * 0.15, 2, 2, 'W');
 
-    const eyeY = squash ? 42 : 37;
-    if (!squash) {
-      fillEllipse(g, 25, eyeY, 2.5, 3.5, 'K');
-      fillEllipse(g, 39, eyeY, 2.5, 3.5, 'K');
-      fillRect(g, 24, eyeY - 2, 2, 2, 'W');
-      fillRect(g, 38, eyeY - 2, 2, 2, 'W');
-    } else {
-      fillRect(g, 22, eyeY, 5, 2, 'K');
-      fillRect(g, 23, eyeY - 1, 3, 1, 'K');
-      fillRect(g, 37, eyeY, 5, 2, 'K');
-      fillRect(g, 38, eyeY - 1, 3, 1, 'K');
+    const hx = dir === 'right' ? 35 : 25;
+    ellipse(g, hx, cy - ry * 0.35, rx * 0.55, ry * 0.4, 'L');
+    ellipse(g, hx - (dir === 'right' ? -4 : 4), cy - ry * 0.45, 3, 2, 'W');
+    rect(g, hx - (dir === 'right' ? -7 : 7), cy - ry * 0.15, 2, 2, 'W');
+
+    const ey = sq ? 43 : 38;
+    if (dir === 'down') {
+      if (!sq) {
+        ellipse(g, 25, ey, 2.6, 3.6, 'K');
+        ellipse(g, 39, ey, 2.6, 3.6, 'K');
+        rect(g, 24, ey - 2, 2, 2, 'W');
+        rect(g, 38, ey - 2, 2, 2, 'W');
+      } else {
+        rect(g, 22, ey, 5, 2, 'K'); rect(g, 23, ey - 1, 3, 1, 'K');
+        rect(g, 37, ey, 5, 2, 'K'); rect(g, 38, ey - 1, 3, 1, 'K');
+      }
+      rect(g, 29, ey + 5, 6, 2, 'K');
+      px(g, 28, ey + 4, 'K'); px(g, 35, ey + 4, 'K');
+    } else if (dir === 'right') {
+      if (!sq) {
+        ellipse(g, 43, ey, 2.4, 3.6, 'K');
+        rect(g, 43, ey - 2, 2, 2, 'W');
+      } else {
+        rect(g, 41, ey, 5, 2, 'K');
+        rect(g, 42, ey - 1, 3, 1, 'K');
+      }
+      rect(g, 44, ey + 5, 5, 2, 'K');
+      px(g, 43, ey + 4, 'K');
     }
-    fillRect(g, 29, eyeY + 5, 6, 2, 'K');
-    fillRect(g, 28, eyeY + 4, 1, 1, 'K');
-    fillRect(g, 35, eyeY + 4, 1, 1, 'K');
 
-    addOutline(g);
+    outline(g);
     return g;
   }
 
-  // 2. ヴァンパイアバット（64x64）
-  function buildBat(flap) {
+  // 2. ヴァンパイアバット（4方向高精細）
+  function buildBat(dir, frame) {
     const g = createGrid();
+    const flap = frame === 1;
     const by = flap ? 33 : 29;
 
-    if (!flap) {
-      fillTriangle(g, 24, by, 3, by - 14, 8, by + 8, 'P');
-      fillTriangle(g, 24, by, 8, by + 8, 22, by + 6, 'V');
-      fillTriangle(g, 40, by, 61, by - 14, 56, by + 8, 'P');
-      fillTriangle(g, 40, by, 56, by + 8, 42, by + 6, 'V');
-      fillTriangle(g, 24, by - 1, 3, by - 14, 5, by - 11, 'M');
-      fillTriangle(g, 40, by - 1, 61, by - 14, 59, by - 11, 'M');
+    if (dir === 'down' || dir === 'up') {
+      if (!flap) {
+        tri(g, 24, by, 3, by - 14, 7, by + 9, 'P');
+        tri(g, 24, by, 7, by + 9, 22, by + 6, 'V');
+        tri(g, 40, by, 61, by - 14, 57, by + 9, 'P');
+        tri(g, 40, by, 57, by + 9, 42, by + 6, 'V');
+        tri(g, 24, by - 1, 3, by - 14, 5, by - 10, 'Q');
+        tri(g, 40, by - 1, 61, by - 14, 59, by - 10, 'Q');
+      } else {
+        tri(g, 24, by, 6, by + 18, 15, by + 21, 'P');
+        tri(g, 24, by, 15, by + 21, 24, by + 7, 'V');
+        tri(g, 40, by, 58, by + 18, 49, by + 21, 'P');
+        tri(g, 40, by, 49, by + 21, 40, by + 7, 'V');
+      }
+
+      tri(g, 22, by - 6, 20, by - 21, 29, by - 10, 'P');
+      tri(g, 42, by - 6, 44, by - 21, 35, by - 10, 'P');
+      if (dir === 'down') {
+        tri(g, 23, by - 8, 22, by - 17, 27, by - 10, 'V');
+        tri(g, 41, by - 8, 42, by - 17, 37, by - 10, 'V');
+      }
+
+      ellipse(g, 32, by + 6, 9, 10, 'M');
+      ellipse(g, 32, by - 2, 11, 10, dir === 'up' ? 'M' : 'P');
+      ellipse(g, 32, by - 4, 7, 5, dir === 'up' ? 'P' : 'V');
+
+      rect(g, 28, by + 16, 2, 4, 'Q');
+      rect(g, 34, by + 16, 2, 4, 'Q');
+
+      if (dir === 'down') {
+        rect(g, 25, by - 3, 4, 3, 'R'); rect(g, 35, by - 3, 4, 3, 'R');
+        px(g, 26, by - 3, 'W'); px(g, 36, by - 3, 'W');
+        rect(g, 28, by + 3, 8, 2, 'K');
+        rect(g, 28, by + 5, 2, 3, 'W'); rect(g, 34, by + 5, 2, 3, 'W');
+      } else {
+        rect(g, 30, by + 2, 4, 8, 'Q');
+      }
     } else {
-      fillTriangle(g, 24, by, 5, by + 18, 14, by + 22, 'P');
-      fillTriangle(g, 24, by, 14, by + 22, 24, by + 8, 'V');
-      fillTriangle(g, 40, by, 59, by + 18, 50, by + 22, 'P');
-      fillTriangle(g, 40, by, 50, by + 22, 40, by + 8, 'V');
+      tri(g, 32, by - 2, 46, by - 14, 52, by + 2, 'Q');
+      tri(g, 28, by - 7, 26, by - 21, 35, by - 10, 'P');
+      tri(g, 30, by - 9, 29, by - 16, 33, by - 10, 'V');
+      ellipse(g, 30, by + 6, 8, 10, 'M');
+      ellipse(g, 32, by - 2, 10, 10, 'P');
+      rect(g, 37, by - 3, 4, 3, 'R');
+      px(g, 39, by - 3, 'W');
+      rect(g, 36, by + 3, 5, 2, 'K');
+      rect(g, 38, by + 5, 2, 3, 'W');
+
+      if (!flap) {
+        tri(g, 28, by + 1, 8, by - 12, 12, by + 10, 'P');
+        tri(g, 28, by + 1, 12, by + 10, 26, by + 8, 'V');
+        tri(g, 28, by, 8, by - 12, 10, by - 8, 'Q');
+      } else {
+        tri(g, 28, by + 2, 12, by + 18, 22, by + 21, 'P');
+        tri(g, 28, by + 2, 22, by + 21, 29, by + 9, 'V');
+      }
+      rect(g, 29, by + 16, 3, 4, 'Q');
     }
 
-    fillTriangle(g, 22, by - 6, 21, by - 20, 29, by - 10, 'P');
-    fillTriangle(g, 23, by - 8, 23, by - 16, 27, by - 10, 'V');
-    fillTriangle(g, 42, by - 6, 43, by - 20, 35, by - 10, 'P');
-    fillTriangle(g, 41, by - 8, 41, by - 16, 37, by - 10, 'V');
-
-    fillEllipse(g, 32, by + 6, 9, 10, 'M');
-    fillEllipse(g, 32, by - 2, 11, 10, 'P');
-    fillEllipse(g, 30, by - 5, 6, 4, 'V');
-
-    fillRect(g, 26, by - 3, 4, 3, 'R');
-    fillRect(g, 34, by - 3, 4, 3, 'R');
-    fillRect(g, 27, by - 3, 1, 1, 'W');
-    fillRect(g, 35, by - 3, 1, 1, 'W');
-    fillRect(g, 28, by + 3, 8, 2, 'K');
-    fillRect(g, 28, by + 5, 2, 3, 'W');
-    fillRect(g, 34, by + 5, 2, 3, 'W');
-
-    fillRect(g, 28, by + 16, 2, 4, 'M');
-    fillRect(g, 34, by + 16, 2, 4, 'M');
-
-    addOutline(g);
-    return g;
-  }
-  // 3. スケルトン（64x64）
-  function buildSkeleton(step) {
-    const g = createGrid();
-    const hy = step ? 18 : 16;
-
-    fillEllipse(g, 32, hy, 12, 10, 'W');
-    fillEllipse(g, 34, hy + 2, 10, 8, 'G');
-    fillEllipse(g, 31, hy - 1, 10, 8, 'W');
-    fillRect(g, 26, hy + 8, 12, 6, 'G');
-    fillRect(g, 27, hy + 8, 10, 5, 'W');
-    fillRect(g, 28, hy + 11, 1, 3, 'K');
-    fillRect(g, 31, hy + 11, 2, 3, 'K');
-    fillRect(g, 35, hy + 11, 1, 3, 'K');
-
-    fillEllipse(g, 27, hy + 1, 3.2, 3.5, 'K');
-    fillEllipse(g, 37, hy + 1, 3.2, 3.5, 'K');
-    fillRect(g, 27, hy, 1, 1, 'R');
-    fillRect(g, 37, hy, 1, 1, 'R');
-    fillTriangle(g, 32, hy + 3, 30, hy + 7, 34, hy + 7, 'K');
-
-    const by = hy + 15;
-    fillRect(g, 30, by, 4, 16, 'G');
-    for (let i = 0; i < 3; i++) {
-      fillRect(g, 23, by + 2 + i * 4, 18, 2, 'W');
-      fillRect(g, 24, by + 3 + i * 4, 16, 1, 'G');
-    }
-    fillEllipse(g, 32, by + 16, 8, 3, 'W');
-
-    if (!step) {
-      fillRect(g, 18, by + 2, 3, 12, 'W');
-      fillRect(g, 43, by + 2, 3, 12, 'W');
-      fillEllipse(g, 19, by + 15, 2.5, 2.5, 'G');
-      fillEllipse(g, 44, by + 15, 2.5, 2.5, 'G');
-    } else {
-      fillRect(g, 16, by - 2, 3, 11, 'W');
-      fillRect(g, 45, by + 4, 3, 11, 'W');
-      fillEllipse(g, 17, by - 4, 2.5, 2.5, 'G');
-      fillEllipse(g, 46, by + 16, 2.5, 2.5, 'G');
-    }
-
-    const ly = by + 19;
-    fillRect(g, 25, ly, 3, step ? 10 : 12, 'W');
-    fillRect(g, 36, ly, 3, step ? 12 : 10, 'W');
-    fillRect(g, 23, ly + (step ? 10 : 12), 6, 3, 'G');
-    fillRect(g, 35, ly + (step ? 12 : 10), 6, 3, 'G');
-
-    addOutline(g);
+    outline(g);
     return g;
   }
 
-  // 4. レッドドラゴン（64x64）
-  function buildDragon(roar) {
+  // 3. スケルトン（4方向高精細）
+  function buildSkeleton(dir, frame) {
     const g = createGrid();
+    const step = frame === 1;
+    const hy = step ? 17 : 16;
 
-    if (!roar) {
-      fillTriangle(g, 24, 32, 8, 18, 12, 38, 'C');
-      fillTriangle(g, 24, 32, 12, 38, 22, 38, 'O');
-      fillTriangle(g, 40, 32, 56, 18, 52, 38, 'C');
-      fillTriangle(g, 40, 32, 52, 38, 42, 38, 'O');
+    if (dir === 'down' || dir === 'up') {
+      ellipse(g, 32, hy, 12, 10, 'G');
+      ellipse(g, 34, hy + 2, 10, 8, 'D');
+      ellipse(g, 31, hy - 1, 10, 8, dir === 'up' ? 'D' : 'G');
+
+      if (dir === 'down') {
+        rect(g, 26, hy + 8, 12, 6, 'D');
+        rect(g, 27, hy + 8, 10, 5, 'G');
+        rect(g, 28, hy + 11, 1, 3, 'K');
+        rect(g, 31, hy + 11, 2, 3, 'K');
+        rect(g, 35, hy + 11, 1, 3, 'K');
+        ellipse(g, 27, hy + 1, 3.2, 3.4, 'K');
+        ellipse(g, 37, hy + 1, 3.2, 3.4, 'K');
+        px(g, 27, hy, 'R'); px(g, 37, hy, 'R');
+        tri(g, 32, hy + 3, 30, hy + 7, 34, hy + 7, 'K');
+      } else {
+        rect(g, 28, hy + 9, 8, 5, 'X');
+        rect(g, 31, hy - 5, 2, 8, 'X');
+      }
+
+      const by = hy + 15;
+      rect(g, 30, by, 4, 16, dir === 'up' ? 'G' : 'D');
+      for (let i = 0; i < 3; i++) {
+        rect(g, 23, by + 2 + i * 4, 18, 2, 'G');
+        rect(g, 24, by + 3 + i * 4, 16, 1, 'D');
+      }
+      if (dir === 'up') {
+        tri(g, 24, by + 1, 29, by + 2, 26, by + 9, 'D');
+        tri(g, 40, by + 1, 35, by + 2, 38, by + 9, 'D');
+      }
+      ellipse(g, 32, by + 16, 8, 3, 'G');
+
+      const armOffset = step ? 3 : -3;
+      rect(g, 18, by + 2 + armOffset, 3, 12, 'G');
+      rect(g, 43, by + 2 - armOffset, 3, 12, 'G');
+      ellipse(g, 19, by + 15 + armOffset, 2.5, 2.5, 'D');
+      ellipse(g, 44, by + 15 - armOffset, 2.5, 2.5, 'D');
+
+      const ly = by + 19;
+      rect(g, 25, ly, 3, step ? 10 : 12, 'G');
+      rect(g, 36, ly, 3, step ? 12 : 10, 'G');
+      rect(g, 23, ly + (step ? 10 : 12), 6, 3, 'D');
+      rect(g, 35, ly + (step ? 12 : 10), 6, 3, 'D');
     } else {
-      fillTriangle(g, 24, 30, 3, 10, 7, 42, 'C');
-      fillTriangle(g, 24, 30, 7, 42, 22, 38, 'O');
-      fillTriangle(g, 40, 30, 61, 10, 57, 42, 'C');
-      fillTriangle(g, 40, 30, 57, 42, 42, 38, 'O');
+      ellipse(g, 32, hy, 11, 10, 'G');
+      ellipse(g, 30, hy + 1, 8, 8, 'D');
+      rect(g, 33, hy + 8, 9, 6, 'G');
+      rect(g, 37, hy + 11, 1, 3, 'K');
+      rect(g, 40, hy + 11, 1, 3, 'K');
+      ellipse(g, 38, hy + 1, 3, 3.5, 'K');
+      px(g, 39, hy, 'R');
+
+      const by = hy + 15;
+      rect(g, 27, by, 4, 16, 'D');
+      for (let i = 0; i < 3; i++) {
+        rect(g, 28, by + 2 + i * 4, 11, 2, 'G');
+      }
+      ellipse(g, 31, by + 16, 6, 3, 'G');
+
+      const ly = by + 19;
+      if (!step) {
+        rect(g, 25, ly, 3, 12, 'D'); rect(g, 25, ly + 10, 6, 3, 'D');
+        rect(g, 34, ly, 3, 12, 'G'); rect(g, 34, ly + 10, 6, 3, 'G');
+      } else {
+        rect(g, 30, ly, 3, 12, 'G'); rect(g, 30, ly + 10, 6, 3, 'G');
+      }
+      const ax = step ? 34 : 27;
+      rect(g, ax, by + 3, 3, 12, 'G');
+      ellipse(g, ax + 1, by + 16, 2.5, 2.5, 'D');
     }
 
-    fillTriangle(g, 40, 48, 56, 44, 44, 54, 'R');
-    fillEllipse(g, 57, 41, 4, 5, 'O');
-    fillEllipse(g, 57, 42, 2.5, 3, 'Y');
-
-    fillEllipse(g, 32, 42, 13, 13, 'R');
-    fillEllipse(g, 32, 44, 8, 10, 'Y');
-    fillEllipse(g, 32, 43, 6, 8, 'U');
-    for (let y = 38; y <= 50; y += 4) {
-      fillRect(g, 27, y, 10, 1, 'O');
-    }
-
-    fillTriangle(g, 22, 16, 17, 6, 26, 14, 'Y');
-    fillTriangle(g, 42, 16, 47, 6, 38, 14, 'Y');
-
+    outline(g);
+    return g;
+  }
+  // 4. レッドドラゴン（4方向高精細）
+  function buildDragon(dir, frame) {
+    const g = createGrid();
+    const roar = frame === 1;
     const hy = roar ? 21 : 23;
-    fillEllipse(g, 32, hy, 13, 10, 'R');
-    fillEllipse(g, 30, hy - 3, 8, 5, 'O');
 
-    fillRect(g, 23, hy - 2, 4, 4, 'W');
-    fillRect(g, 25, hy - 1, 2, 3, 'K');
-    fillRect(g, 37, hy - 2, 4, 4, 'W');
-    fillRect(g, 37, hy - 1, 2, 3, 'K');
+    if (dir === 'down' || dir === 'up') {
+      if (!roar) {
+        tri(g, 24, 32, 7, 17, 11, 38, 'C');
+        tri(g, 24, 32, 11, 38, 22, 38, 'O');
+        tri(g, 40, 32, 57, 17, 53, 38, 'C');
+        tri(g, 40, 32, 53, 38, 42, 38, 'O');
+      } else {
+        tri(g, 24, 30, 3, 9, 7, 42, 'C');
+        tri(g, 24, 30, 7, 42, 22, 38, 'O');
+        tri(g, 40, 30, 61, 9, 57, 42, 'C');
+        tri(g, 40, 30, 57, 42, 42, 38, 'O');
+      }
 
-    if (roar) {
-      fillEllipse(g, 32, hy + 5, 6, 4, 'K');
-      fillRect(g, 28, hy + 2, 2, 2, 'W');
-      fillRect(g, 34, hy + 2, 2, 2, 'W');
-      fillEllipse(g, 32, hy + 7, 4, 3, 'O');
-      fillEllipse(g, 32, hy + 7, 2, 1.5, 'Y');
+      ellipse(g, 32, 42, 13, 13, 'R');
+      ellipse(g, 32, 44, 11, 11, 'C');
+      ellipse(g, 32, 41, 11, 10, 'R');
+
+      if (dir === 'down') {
+        tri(g, 42, 49, 57, 44, 45, 54, 'R');
+        ellipse(g, 58, 41, 4, 5, 'O');
+        ellipse(g, 58, 42, 2.5, 3, 'Y');
+
+        ellipse(g, 32, 44, 8, 10, 'Y');
+        ellipse(g, 32, 43, 6, 8, 'U');
+        for (let y = 38; y <= 50; y += 4) rect(g, 27, y, 10, 1, 'O');
+      } else {
+        tri(g, 32, 50, 28, 60, 36, 60, 'R');
+        ellipse(g, 32, 60, 4, 3, 'O');
+        ellipse(g, 32, 60, 2, 1.5, 'Y');
+        for (let sy = 31; sy <= 45; sy += 6) {
+          tri(g, 32, sy, 29, sy + 4, 35, sy + 4, 'Y');
+        }
+      }
+
+      tri(g, 22, 16, 17, 6, 26, 14, 'Y');
+      tri(g, 42, 16, 47, 6, 38, 14, 'Y');
+      ellipse(g, 32, hy, 13, 10, 'R');
+      ellipse(g, 30, hy - 3, 8, 5, 'O');
+
+      if (dir === 'down') {
+        rect(g, 23, hy - 2, 4, 4, 'W'); rect(g, 25, hy - 1, 2, 3, 'K');
+        rect(g, 37, hy - 2, 4, 4, 'W'); rect(g, 37, hy - 1, 2, 3, 'K');
+        if (roar) {
+          ellipse(g, 32, hy + 5, 6, 4, 'K');
+          rect(g, 28, hy + 2, 2, 2, 'W'); rect(g, 34, hy + 2, 2, 2, 'W');
+          ellipse(g, 32, hy + 7, 4, 3, 'O'); ellipse(g, 32, hy + 7, 2, 1.5, 'Y');
+        } else {
+          rect(g, 27, hy + 4, 10, 2, 'K');
+          rect(g, 28, hy + 5, 2, 2, 'W'); rect(g, 34, hy + 5, 2, 2, 'W');
+        }
+      } else {
+        tri(g, 32, hy - 6, 29, hy - 1, 35, hy - 1, 'Y');
+      }
+
+      ellipse(g, 19, 41, 4, 3, 'R'); ellipse(g, 45, 41, 4, 3, 'R');
+      ellipse(g, 24, 55, 5, 4, 'C'); ellipse(g, 40, 55, 5, 4, 'C');
+      if (dir === 'down') {
+        rect(g, 20, 57, 2, 2, 'W'); rect(g, 23, 57, 2, 2, 'W');
+        rect(g, 39, 57, 2, 2, 'W'); rect(g, 42, 57, 2, 2, 'W');
+      }
     } else {
-      fillRect(g, 27, hy + 4, 10, 2, 'K');
-      fillRect(g, 28, hy + 5, 2, 2, 'W');
-      fillRect(g, 34, hy + 5, 2, 2, 'W');
+      tri(g, 22, 47, 5, 43, 18, 54, 'R');
+      tri(g, 18, 50, 5, 43, 14, 54, 'C');
+      ellipse(g, 5, 40, 4, 5, 'O');
+      ellipse(g, 5, 41, 2.5, 3, 'Y');
+
+      if (!roar) {
+        tri(g, 26, 33, 10, 15, 16, 36, 'C');
+        tri(g, 26, 33, 16, 36, 26, 38, 'O');
+      } else {
+        tri(g, 26, 31, 6, 8, 12, 38, 'C');
+        tri(g, 26, 31, 12, 38, 26, 38, 'O');
+      }
+
+      ellipse(g, 31, 42, 12, 13, 'R');
+      ellipse(g, 38, 43, 6, 10, 'Y');
+      ellipse(g, 39, 43, 4, 8, 'U');
+      for (let y = 38; y <= 50; y += 4) rect(g, 35, y, 7, 1, 'O');
+
+      tri(g, 27, 16, 18, 6, 32, 14, 'Y');
+
+      ellipse(g, 33, hy, 12, 10, 'R');
+      ellipse(g, 42, hy + 2, 7, 6, 'R');
+      ellipse(g, 31, hy - 3, 7, 4, 'O');
+
+      rect(g, 36, hy - 3, 4, 4, 'W');
+      rect(g, 38, hy - 2, 2, 3, 'K');
+
+      if (roar) {
+        rect(g, 39, hy + 4, 9, 4, 'K');
+        rect(g, 43, hy + 3, 2, 2, 'W');
+        ellipse(g, 53, hy + 6, 5, 3, 'O');
+        ellipse(g, 53, hy + 6, 3, 1.5, 'Y');
+      } else {
+        rect(g, 39, hy + 4, 9, 2, 'K');
+        rect(g, 44, hy + 5, 2, 2, 'W');
+      }
+
+      ellipse(g, 39, 40, 5, 3, 'R');
+      rect(g, 43, 40, 2, 2, 'W');
+      ellipse(g, 31, 55, 6, 4, 'C');
+      rect(g, 35, 57, 2, 2, 'W');
+      rect(g, 38, 57, 2, 2, 'W');
     }
 
-    fillEllipse(g, 19, 41, 4, 3, 'R');
-    fillEllipse(g, 45, 41, 4, 3, 'R');
-    fillEllipse(g, 24, 55, 5, 4, 'C');
-    fillEllipse(g, 40, 55, 5, 4, 'C');
-    fillRect(g, 20, 57, 2, 2, 'W');
-    fillRect(g, 23, 57, 2, 2, 'W');
-    fillRect(g, 39, 57, 2, 2, 'W');
-    fillRect(g, 42, 57, 2, 2, 'W');
-
-    addOutline(g);
+    outline(g);
     return g;
   }
+
+  // 全モンスターの4方向×2フレームをキャッシュ生成
+  const DIRS = ['down', 'up', 'right'];
+  const DIR_LABELS = { down: '前向き', up: '後ろ向き', right: '右向き', left: '左向き' };
 
   const MONSTERS = [
-    { name: 'スライム', frames: [buildSlime(false), buildSlime(true)] },
-    { name: 'コウモリ', frames: [buildBat(false), buildBat(true)] },
-    { name: 'スケルトン', frames: [buildSkeleton(false), buildSkeleton(true)] },
-    { name: 'ドラゴン', frames: [buildDragon(false), buildDragon(true)] }
+    { name: 'スライム', builder: buildSlime },
+    { name: 'コウモリ', builder: buildBat },
+    { name: 'スケルトン', builder: buildSkeleton },
+    { name: 'ドラゴン', builder: buildDragon }
   ];
 
   MONSTERS.forEach(mon => {
-    mon.sprites = mon.frames.map(grid => {
-      const off = document.createElement('canvas');
-      off.width = 64;
-      off.height = 64;
-      const octx = off.getContext('2d');
-      for (let y = 0; y < 64; y++) {
-        for (let x = 0; x < 64; x++) {
-          const ch = grid[y][x];
-          if (ch !== '.' && PALETTE[ch]) {
-            octx.fillStyle = PALETTE[ch];
-            octx.fillRect(x, y, 1, 1);
+    mon.sprites = {};
+    DIRS.forEach(dir => {
+      mon.sprites[dir] = [0, 1].map(frame => {
+        const grid = mon.builder(dir, frame);
+        const off = document.createElement('canvas');
+        off.width = 64;
+        off.height = 64;
+        const octx = off.getContext('2d');
+        for (let y = 0; y < 64; y++) {
+          for (let x = 0; x < 64; x++) {
+            const ch = grid[y][x];
+            if (ch !== '.' && PALETTE[ch]) {
+              octx.fillStyle = PALETTE[ch];
+              octx.fillRect(x, y, 1, 1);
+            }
           }
         }
-      }
-      return off;
+        return off;
+      });
     });
   });
 
+  // ゲーム状態
   let monsterIndex = 0;
   let currentFrame = 0;
   let lastTime = 0;
@@ -463,12 +586,16 @@
   const player = {
     x: 120,
     y: 120,
-    size: 88,
+    size: 92,
     speed: 3.2,
-    facingLeft: false
+    dir: 'down'
   };
 
   const keys = { up: false, down: false, left: false, right: false };
+
+  function updateBadge() {
+    statusBadge.textContent = `${MONSTERS[monsterIndex].name}｜${DIR_LABELS[player.dir]}`;
+  }
 
   MONSTERS.forEach((mon, idx) => {
     const btn = document.createElement('button');
@@ -476,7 +603,7 @@
     btn.textContent = mon.name;
     btn.onclick = () => {
       monsterIndex = idx;
-      statusBadge.textContent = `操作中: ${mon.name} (64×64)`;
+      updateBadge();
       document.querySelectorAll('.mon-btn').forEach((b, i) => {
         b.classList.toggle('active', i === idx);
       });
@@ -517,12 +644,10 @@
     const tile = 40;
     const cols = Math.ceil(canvas.width / tile);
     const rows = Math.ceil(canvas.height / tile);
-
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         ctx.fillStyle = (r + c) % 2 === 0 ? '#2e6f2b' : '#265c23';
         ctx.fillRect(c * tile, r * tile, tile, tile);
-
         if ((r * 7 + c * 5) % 6 === 0) {
           ctx.fillStyle = '#facc15';
           ctx.fillRect(c * tile + 14, r * tile + 16, 4, 4);
@@ -539,10 +664,17 @@
 
   function update() {
     let moving = false;
-    if (keys.up) { player.y -= player.speed; moving = true; }
-    if (keys.down) { player.y += player.speed; moving = true; }
-    if (keys.left) { player.x -= player.speed; player.facingLeft = true; moving = true; }
-    if (keys.right) { player.x += player.speed; player.facingLeft = false; moving = true; }
+    let nextDir = player.dir;
+
+    if (keys.up) { player.y -= player.speed; nextDir = 'up'; moving = true; }
+    if (keys.down) { player.y += player.speed; nextDir = 'down'; moving = true; }
+    if (keys.left) { player.x -= player.speed; nextDir = 'left'; moving = true; }
+    if (keys.right) { player.x += player.speed; nextDir = 'right'; moving = true; }
+
+    if (nextDir !== player.dir) {
+      player.dir = nextDir;
+      updateBadge();
+    }
 
     player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
     player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
@@ -554,8 +686,7 @@
     const animInterval = isMoving ? 150 : 340;
 
     if (timestamp - lastTime > animInterval) {
-      const sprites = MONSTERS[monsterIndex].sprites;
-      currentFrame = (currentFrame + 1) % sprites.length;
+      currentFrame = (currentFrame + 1) % 2;
       lastTime = timestamp;
     }
 
@@ -572,10 +703,12 @@
     );
     ctx.fill();
 
-    const sprite = MONSTERS[monsterIndex].sprites[currentFrame];
+    const baseDir = player.dir === 'left' ? 'right' : player.dir;
+    const sprite = MONSTERS[monsterIndex].sprites[baseDir][currentFrame];
+
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (player.facingLeft) {
+    if (player.dir === 'left') {
       ctx.translate(player.x + player.size, player.y);
       ctx.scale(-1, 1);
       ctx.drawImage(sprite, 0, 0, player.size, player.size);
