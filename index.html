@@ -2,245 +2,592 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ドット絵モンスター図鑑</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>64x64 高精細モンスターお散歩RPG</title>
   <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     body {
-      background-color: #1a1a2e;
+      margin: 0;
+      padding: 0;
+      background-color: #121220;
       color: #ffffff;
       font-family: sans-serif;
+      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    /* 上画面：フィールドエリア（55%） */
+    .top-screen {
+      flex: 55;
+      background-color: #1a2e1a;
+      border-bottom: 4px solid #0f3460;
+      display: flex;
       align-items: center;
-      height: 100vh;
-      margin: 0;
-      user-select: none;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
     }
     canvas {
-      background-color: #16213e;
-      border: 4px solid #0f3460;
-      border-radius: 12px;
+      width: 100%;
+      height: 100%;
+      display: block;
       image-rendering: pixelated;
+    }
+    .status-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #38bdf8;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      pointer-events: none;
+    }
+
+    /* 下画面：操作＆選択パネル（45%） */
+    .bottom-screen {
+      flex: 45;
+      background-color: #16213e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 8px 12px;
+    }
+
+    /* モンスター選択タブ */
+    .selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .mon-btn {
+      background-color: #1a1a2e;
+      color: #94a3b8;
+      border: 2px solid #0f3460;
+      border-radius: 8px;
+      padding: 8px 2px;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    .mon-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #7dd3fc;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+
+    /* 十字キー */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 6px;
+    }
+    .d-btn {
+      background-color: #1e293b;
+      color: #f8fafc;
+      border: 2px solid #475569;
+      border-bottom-width: 5px;
+      border-radius: 12px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
-    .info {
-      margin-top: 16px;
-      text-align: center;
+    .d-btn:active {
+      background-color: #38bdf8;
+      color: #0f172a;
+      border-bottom-width: 2px;
+      transform: translateY(3px);
     }
-    .name {
-      font-size: 20px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-    .hint {
-      font-size: 13px;
-      color: #a0a0c0;
+    .empty {
+      visibility: hidden;
     }
   </style>
 </head>
 <body>
 
-<canvas id="gameCanvas" width="320" height="320"></canvas>
-<div class="info">
-  <div id="monsterName" class="name">スライム</div>
-  <div class="hint">画面をタップすると次のモンスターに交代！</div>
-</div>
+  <!-- 上画面：フィールド -->
+  <div class="top-screen" id="topScreen">
+    <div class="status-badge" id="statusBadge">操作中: スライム (64×64)</div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- 下画面：コントローラー -->
+  <div class="bottom-screen">
+    <div class="selector" id="selector"></div>
+    <div class="dpad">
+      <div class="empty"></div>
+      <button class="d-btn" id="btnUp">▲</button>
+      <div class="empty"></div>
+      <button class="d-btn" id="btnLeft">◀</button>
+      <div class="empty"></div>
+      <button class="d-btn" id="btnRight">▶</button>
+      <div class="empty"></div>
+      <button class="d-btn" id="btnDown">▼</button>
+      <div class="empty"></div>
+    </div>
+  </div>
 
 <script>
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
-  const nameLabel = document.getElementById('monsterName');
+  const topScreen = document.getElementById('topScreen');
+  const selectorEl = document.getElementById('selector');
+  const statusBadge = document.getElementById('statusBadge');
 
-  // 共通カラーパレット
+  function resizeCanvas() {
+    canvas.width = topScreen.clientWidth;
+    canvas.height = topScreen.clientHeight;
+    ctx.imageSmoothingEnabled = false;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
   const PALETTE = {
-    0: null,        // 透明
-    1: '#00d2ff',   // スライム：水色
-    2: '#ffffff',   // 白（目・骨・牙）
-    3: '#005b96',   // スライム：影
-    4: '#9b59b6',   // コウモリ：紫
-    5: '#5e3370',   // コウモリ：濃い紫
-    6: '#ff4757',   // 赤（目・炎・ドラゴン体色）
-    7: '#bdc3c7',   // スケルトン：骨の影
-    8: '#f1c40f',   // ドラゴン：ツノ・お腹（黄色）
-    9: '#c0392b'    // ドラゴン：濃い赤
+    '.': null,
+    'K': '#111827',
+    'W': '#ffffff',
+    'G': '#cbd5e1',
+    'D': '#64748b',
+    'S': '#00d2ff',
+    'L': '#80f0ff',
+    'B': '#0284c7',
+    'N': '#0369a1',
+    'P': '#9333ea',
+    'V': '#c084fc',
+    'M': '#581c87',
+    'R': '#ef4444',
+    'O': '#f97316',
+    'C': '#991b1b',
+    'Y': '#facc15',
+    'U': '#fef08a'
   };
 
-  // モンスターデータ一覧（すべて12x10マス）
-  const MONSTERS = [
-    {
-      name: 'スライム',
-      frames: [
-        [
-          [0,0,0,0,1,1,1,1,0,0,0,0],
-          [0,0,0,1,1,1,1,1,1,0,0,0],
-          [0,0,1,1,2,1,1,2,1,1,0,0],
-          [0,1,1,1,1,1,1,1,1,1,1,0],
-          [0,1,1,3,1,1,1,1,3,1,1,0],
-          [1,1,1,1,3,3,3,3,1,1,1,1],
-          [1,1,1,1,1,1,1,1,1,1,1,1],
-          [1,3,1,1,1,1,1,1,1,1,3,1],
-          [0,3,3,3,3,3,3,3,3,3,3,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0]
-        ],
-        [
-          [0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,1,1,1,1,0,0,0,0],
-          [0,0,1,1,1,1,1,1,1,1,0,0],
-          [0,1,1,1,2,1,1,2,1,1,1,0],
-          [1,1,1,1,1,1,1,1,1,1,1,1],
-          [1,1,1,3,1,1,1,1,3,1,1,1],
-          [1,1,1,1,3,3,3,3,1,1,1,1],
-          [1,3,1,1,1,1,1,1,1,1,3,1],
-          [1,3,3,3,3,3,3,3,3,3,3,1],
-          [0,3,3,3,3,3,3,3,3,3,3,0]
-        ]
-      ]
-    },
-    {
-      name: 'ヴァンパイアバット',
-      frames: [
-        // パターン1：羽を広げたポーズ
-        [
-          [0,0,0,0,4,0,0,4,0,0,0,0],
-          [1,0,0,0,4,4,4,4,0,0,0,0],
-          [4,4,0,4,4,4,4,4,4,0,4,4],
-          [4,5,4,4,6,4,4,6,4,4,5,4],
-          [0,4,5,4,4,4,4,4,4,5,4,0],
-          [0,0,4,4,2,4,4,2,4,4,0,0],
-          [0,0,0,0,4,4,4,4,0,0,0,0],
-          [0,0,0,0,5,0,0,5,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0]
-        ].map((row, r) => r === 1 ? [0,0,0,0,4,4,4,4,0,0,0,0] : row),
-        // パターン2：羽ばたき（羽を下げたポーズ）
-        [
-          [0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,4,0,0,4,0,0,0,0],
-          [0,0,0,0,4,4,4,4,0,0,0,0],
-          [0,0,0,4,4,4,4,4,4,0,0,0],
-          [0,0,4,4,6,4,4,6,4,4,0,0],
-          [0,4,5,4,4,4,4,4,4,5,4,0],
-          [4,5,0,4,2,4,4,2,4,0,5,4],
-          [4,0,0,0,4,4,4,4,0,0,0,4],
-          [0,0,0,0,5,0,0,5,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      ]
-    },
-    {
-      name: 'スケルトン',
-      frames: [
-        // パターン1：通常立ち
-        [
-          [0,0,0,2,2,2,2,2,2,0,0,0],
-          [0,0,2,2,2,2,2,2,2,2,0,0],
-          [0,0,2,0,0,2,2,0,0,2,0,0],
-          [0,0,2,2,2,7,7,2,2,2,0,0],
-          [0,0,0,2,0,2,2,0,2,0,0,0],
-          [0,0,2,7,2,2,2,2,7,2,0,0],
-          [0,2,0,0,2,7,7,2,0,0,2,0],
-          [0,0,0,0,2,2,2,2,0,0,0,0],
-          [0,0,0,2,7,0,0,7,2,0,0,0],
-          [0,0,0,2,2,0,0,2,2,0,0,0]
-        ],
-        // パターン2：カタカタ揺れ（腕と顎が動く）
-        [
-          [0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,2,2,2,2,2,2,0,0,0],
-          [0,0,2,2,2,2,2,2,2,2,0,0],
-          [0,0,2,0,0,2,2,0,0,2,0,0],
-          [0,0,2,2,2,7,7,2,2,2,0,0],
-          [0,2,0,2,0,2,2,0,2,0,2,0],
-          [0,0,2,7,2,2,2,2,7,2,0,0],
-          [0,0,0,0,2,7,7,2,0,0,0,0],
-          [0,0,0,2,7,0,0,7,2,0,0,0],
-          [0,0,0,2,2,0,0,2,2,0,0,0]
-        ]
-      ]
-    },
-    {
-      name: 'レッドドラゴン',
-      frames: [
-        // パターン1：待機ポーズ
-        [
-          [0,8,0,0,0,0,0,0,0,0,8,0],
-          [0,0,8,6,6,6,6,6,6,8,0,0],
-          [0,0,6,6,2,6,6,2,6,6,0,0],
-          [0,6,6,6,6,6,6,6,6,6,6,0],
-          [6,9,6,2,6,6,6,6,2,6,9,6],
-          [6,0,6,6,8,8,8,8,6,6,0,6],
-          [0,0,6,8,8,8,8,8,8,6,0,0],
-          [0,0,9,6,8,8,8,8,6,9,0,0],
-          [0,0,6,6,0,0,0,0,6,6,0,0],
-          [0,8,6,6,0,0,0,0,6,6,8,0]
-        ],
-        // パターン2：翼を広げて威嚇
-        [
-          [0,8,0,0,0,0,0,0,0,0,8,0],
-          [6,0,8,6,6,6,6,6,6,8,0,6],
-          [6,9,6,6,8,6,6,8,6,6,9,6],
-          [6,6,6,6,6,6,6,6,6,6,6,6],
-          [0,6,6,2,6,6,6,6,2,6,6,0],
-          [0,0,6,6,8,8,8,8,6,6,0,0],
-          [0,0,6,8,8,8,8,8,8,6,0,0],
-          [0,0,9,6,8,8,8,8,6,9,0,0],
-          [0,0,6,6,0,0,0,0,6,6,0,0],
-          [0,8,6,6,0,0,0,0,6,6,8,0]
-        ]
-      ]
-    }
-  ];
+  function createGrid() {
+    return Array.from({ length: 64 }, () => Array(64).fill('.'));
+  }
 
-  let monsterIndex = 0;
-  let currentFrame = 0;
-  let lastTime = 0;
-  const interval = 350; // アニメーション速度（ミリ秒）
-
-  // タップ・クリックでモンスター切り替え
-  canvas.addEventListener('click', () => {
-    monsterIndex = (monsterIndex + 1) % MONSTERS.length;
-    currentFrame = 0;
-    nameLabel.textContent = MONSTERS[monsterIndex].name;
-  });
-
-  function drawMonster(matrix, startX, startY, pixelSize) {
-    for (let y = 0; y < matrix.length; y++) {
-      for (let x = 0; x < matrix[y].length; x++) {
-        const colorCode = matrix[y][x];
-        if (colorCode !== 0 && PALETTE[colorCode]) {
-          ctx.fillStyle = PALETTE[colorCode];
-          ctx.fillRect(
-            startX + x * pixelSize,
-            startY + y * pixelSize,
-            pixelSize,
-            pixelSize
-          );
+  function fillEllipse(g, cx, cy, rx, ry, ch) {
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0) {
+          g[y][x] = ch;
         }
       }
     }
   }
 
+  function fillRect(g, x0, y0, w, h, ch) {
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(64, Math.floor(y0 + h)); y++) {
+      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(64, Math.floor(x0 + w)); x++) {
+        g[y][x] = ch;
+      }
+    }
+  }
+
+  function fillTriangle(g, x1, y1, x2, y2, x3, y3, ch) {
+    const minX = Math.max(0, Math.floor(Math.min(x1, x2, x3)));
+    const maxX = Math.min(63, Math.ceil(Math.max(x1, x2, x3)));
+    const minY = Math.max(0, Math.floor(Math.min(y1, y2, y3)));
+    const maxY = Math.min(63, Math.ceil(Math.max(y1, y2, y3)));
+    const area = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
+    if (area === 0) return;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const w1 = ((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / area;
+        const w2 = ((x3 - x2) * (y - y2) - (y3 - y2) * (x - x2)) / area;
+        const w3 = ((x1 - x3) * (y - y3) - (y1 - y3) * (x - x3)) / area;
+        if (w1 >= 0 && w2 >= 0 && w3 >= 0) g[y][x] = ch;
+      }
+    }
+  }
+
+  function addOutline(g, outlineCh = 'K') {
+    const copy = g.map(r => [...r]);
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (let y = 1; y < 63; y++) {
+      for (let x = 1; x < 63; x++) {
+        if (copy[y][x] === '.') {
+          for (const [dx, dy] of dirs) {
+            if (copy[y + dy][x + dx] !== '.') {
+              g[y][x] = outlineCh;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 1. スライム（64x64）
+  function buildSlime(squash) {
+    const g = createGrid();
+    const cy = squash ? 42 : 38;
+    const rx = squash ? 25 : 21;
+    const ry = squash ? 15 : 19;
+
+    fillEllipse(g, 32, cy, rx, ry, 'S');
+    for (let y = cy + 3; y < 60; y++) {
+      for (let x = 4; x < 60; x++) {
+        if (g[y][x] === 'S') g[y][x] = y > cy + ry - 5 ? 'N' : 'B';
+      }
+    }
+    fillEllipse(g, 30, cy - ry * 0.35, rx * 0.65, ry * 0.45, 'L');
+    fillEllipse(g, 21, cy - ry * 0.45, 3.5, 2.5, 'W');
+    fillRect(g, 17, cy - ry * 0.15, 2, 2, 'W');
+
+    const eyeY = squash ? 42 : 37;
+    if (!squash) {
+      fillEllipse(g, 25, eyeY, 2.5, 3.5, 'K');
+      fillEllipse(g, 39, eyeY, 2.5, 3.5, 'K');
+      fillRect(g, 24, eyeY - 2, 2, 2, 'W');
+      fillRect(g, 38, eyeY - 2, 2, 2, 'W');
+    } else {
+      fillRect(g, 22, eyeY, 5, 2, 'K');
+      fillRect(g, 23, eyeY - 1, 3, 1, 'K');
+      fillRect(g, 37, eyeY, 5, 2, 'K');
+      fillRect(g, 38, eyeY - 1, 3, 1, 'K');
+    }
+    fillRect(g, 29, eyeY + 5, 6, 2, 'K');
+    fillRect(g, 28, eyeY + 4, 1, 1, 'K');
+    fillRect(g, 35, eyeY + 4, 1, 1, 'K');
+
+    addOutline(g);
+    return g;
+  }
+
+  // 2. ヴァンパイアバット（64x64）
+  function buildBat(flap) {
+    const g = createGrid();
+    const by = flap ? 33 : 29;
+
+    if (!flap) {
+      fillTriangle(g, 24, by, 3, by - 14, 8, by + 8, 'P');
+      fillTriangle(g, 24, by, 8, by + 8, 22, by + 6, 'V');
+      fillTriangle(g, 40, by, 61, by - 14, 56, by + 8, 'P');
+      fillTriangle(g, 40, by, 56, by + 8, 42, by + 6, 'V');
+      fillTriangle(g, 24, by - 1, 3, by - 14, 5, by - 11, 'M');
+      fillTriangle(g, 40, by - 1, 61, by - 14, 59, by - 11, 'M');
+    } else {
+      fillTriangle(g, 24, by, 5, by + 18, 14, by + 22, 'P');
+      fillTriangle(g, 24, by, 14, by + 22, 24, by + 8, 'V');
+      fillTriangle(g, 40, by, 59, by + 18, 50, by + 22, 'P');
+      fillTriangle(g, 40, by, 50, by + 22, 40, by + 8, 'V');
+    }
+
+    fillTriangle(g, 22, by - 6, 21, by - 20, 29, by - 10, 'P');
+    fillTriangle(g, 23, by - 8, 23, by - 16, 27, by - 10, 'V');
+    fillTriangle(g, 42, by - 6, 43, by - 20, 35, by - 10, 'P');
+    fillTriangle(g, 41, by - 8, 41, by - 16, 37, by - 10, 'V');
+
+    fillEllipse(g, 32, by + 6, 9, 10, 'M');
+    fillEllipse(g, 32, by - 2, 11, 10, 'P');
+    fillEllipse(g, 30, by - 5, 6, 4, 'V');
+
+    fillRect(g, 26, by - 3, 4, 3, 'R');
+    fillRect(g, 34, by - 3, 4, 3, 'R');
+    fillRect(g, 27, by - 3, 1, 1, 'W');
+    fillRect(g, 35, by - 3, 1, 1, 'W');
+    fillRect(g, 28, by + 3, 8, 2, 'K');
+    fillRect(g, 28, by + 5, 2, 3, 'W');
+    fillRect(g, 34, by + 5, 2, 3, 'W');
+
+    fillRect(g, 28, by + 16, 2, 4, 'M');
+    fillRect(g, 34, by + 16, 2, 4, 'M');
+
+    addOutline(g);
+    return g;
+  }
+  // 3. スケルトン（64x64）
+  function buildSkeleton(step) {
+    const g = createGrid();
+    const hy = step ? 18 : 16;
+
+    fillEllipse(g, 32, hy, 12, 10, 'W');
+    fillEllipse(g, 34, hy + 2, 10, 8, 'G');
+    fillEllipse(g, 31, hy - 1, 10, 8, 'W');
+    fillRect(g, 26, hy + 8, 12, 6, 'G');
+    fillRect(g, 27, hy + 8, 10, 5, 'W');
+    fillRect(g, 28, hy + 11, 1, 3, 'K');
+    fillRect(g, 31, hy + 11, 2, 3, 'K');
+    fillRect(g, 35, hy + 11, 1, 3, 'K');
+
+    fillEllipse(g, 27, hy + 1, 3.2, 3.5, 'K');
+    fillEllipse(g, 37, hy + 1, 3.2, 3.5, 'K');
+    fillRect(g, 27, hy, 1, 1, 'R');
+    fillRect(g, 37, hy, 1, 1, 'R');
+    fillTriangle(g, 32, hy + 3, 30, hy + 7, 34, hy + 7, 'K');
+
+    const by = hy + 15;
+    fillRect(g, 30, by, 4, 16, 'G');
+    for (let i = 0; i < 3; i++) {
+      fillRect(g, 23, by + 2 + i * 4, 18, 2, 'W');
+      fillRect(g, 24, by + 3 + i * 4, 16, 1, 'G');
+    }
+    fillEllipse(g, 32, by + 16, 8, 3, 'W');
+
+    if (!step) {
+      fillRect(g, 18, by + 2, 3, 12, 'W');
+      fillRect(g, 43, by + 2, 3, 12, 'W');
+      fillEllipse(g, 19, by + 15, 2.5, 2.5, 'G');
+      fillEllipse(g, 44, by + 15, 2.5, 2.5, 'G');
+    } else {
+      fillRect(g, 16, by - 2, 3, 11, 'W');
+      fillRect(g, 45, by + 4, 3, 11, 'W');
+      fillEllipse(g, 17, by - 4, 2.5, 2.5, 'G');
+      fillEllipse(g, 46, by + 16, 2.5, 2.5, 'G');
+    }
+
+    const ly = by + 19;
+    fillRect(g, 25, ly, 3, step ? 10 : 12, 'W');
+    fillRect(g, 36, ly, 3, step ? 12 : 10, 'W');
+    fillRect(g, 23, ly + (step ? 10 : 12), 6, 3, 'G');
+    fillRect(g, 35, ly + (step ? 12 : 10), 6, 3, 'G');
+
+    addOutline(g);
+    return g;
+  }
+
+  // 4. レッドドラゴン（64x64）
+  function buildDragon(roar) {
+    const g = createGrid();
+
+    if (!roar) {
+      fillTriangle(g, 24, 32, 8, 18, 12, 38, 'C');
+      fillTriangle(g, 24, 32, 12, 38, 22, 38, 'O');
+      fillTriangle(g, 40, 32, 56, 18, 52, 38, 'C');
+      fillTriangle(g, 40, 32, 52, 38, 42, 38, 'O');
+    } else {
+      fillTriangle(g, 24, 30, 3, 10, 7, 42, 'C');
+      fillTriangle(g, 24, 30, 7, 42, 22, 38, 'O');
+      fillTriangle(g, 40, 30, 61, 10, 57, 42, 'C');
+      fillTriangle(g, 40, 30, 57, 42, 42, 38, 'O');
+    }
+
+    fillTriangle(g, 40, 48, 56, 44, 44, 54, 'R');
+    fillEllipse(g, 57, 41, 4, 5, 'O');
+    fillEllipse(g, 57, 42, 2.5, 3, 'Y');
+
+    fillEllipse(g, 32, 42, 13, 13, 'R');
+    fillEllipse(g, 32, 44, 8, 10, 'Y');
+    fillEllipse(g, 32, 43, 6, 8, 'U');
+    for (let y = 38; y <= 50; y += 4) {
+      fillRect(g, 27, y, 10, 1, 'O');
+    }
+
+    fillTriangle(g, 22, 16, 17, 6, 26, 14, 'Y');
+    fillTriangle(g, 42, 16, 47, 6, 38, 14, 'Y');
+
+    const hy = roar ? 21 : 23;
+    fillEllipse(g, 32, hy, 13, 10, 'R');
+    fillEllipse(g, 30, hy - 3, 8, 5, 'O');
+
+    fillRect(g, 23, hy - 2, 4, 4, 'W');
+    fillRect(g, 25, hy - 1, 2, 3, 'K');
+    fillRect(g, 37, hy - 2, 4, 4, 'W');
+    fillRect(g, 37, hy - 1, 2, 3, 'K');
+
+    if (roar) {
+      fillEllipse(g, 32, hy + 5, 6, 4, 'K');
+      fillRect(g, 28, hy + 2, 2, 2, 'W');
+      fillRect(g, 34, hy + 2, 2, 2, 'W');
+      fillEllipse(g, 32, hy + 7, 4, 3, 'O');
+      fillEllipse(g, 32, hy + 7, 2, 1.5, 'Y');
+    } else {
+      fillRect(g, 27, hy + 4, 10, 2, 'K');
+      fillRect(g, 28, hy + 5, 2, 2, 'W');
+      fillRect(g, 34, hy + 5, 2, 2, 'W');
+    }
+
+    fillEllipse(g, 19, 41, 4, 3, 'R');
+    fillEllipse(g, 45, 41, 4, 3, 'R');
+    fillEllipse(g, 24, 55, 5, 4, 'C');
+    fillEllipse(g, 40, 55, 5, 4, 'C');
+    fillRect(g, 20, 57, 2, 2, 'W');
+    fillRect(g, 23, 57, 2, 2, 'W');
+    fillRect(g, 39, 57, 2, 2, 'W');
+    fillRect(g, 42, 57, 2, 2, 'W');
+
+    addOutline(g);
+    return g;
+  }
+
+  const MONSTERS = [
+    { name: 'スライム', frames: [buildSlime(false), buildSlime(true)] },
+    { name: 'コウモリ', frames: [buildBat(false), buildBat(true)] },
+    { name: 'スケルトン', frames: [buildSkeleton(false), buildSkeleton(true)] },
+    { name: 'ドラゴン', frames: [buildDragon(false), buildDragon(true)] }
+  ];
+
+  MONSTERS.forEach(mon => {
+    mon.sprites = mon.frames.map(grid => {
+      const off = document.createElement('canvas');
+      off.width = 64;
+      off.height = 64;
+      const octx = off.getContext('2d');
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const ch = grid[y][x];
+          if (ch !== '.' && PALETTE[ch]) {
+            octx.fillStyle = PALETTE[ch];
+            octx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+      return off;
+    });
+  });
+
+  let monsterIndex = 0;
+  let currentFrame = 0;
+  let lastTime = 0;
+
+  const player = {
+    x: 120,
+    y: 120,
+    size: 88,
+    speed: 3.2,
+    facingLeft: false
+  };
+
+  const keys = { up: false, down: false, left: false, right: false };
+
+  MONSTERS.forEach((mon, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'mon-btn' + (idx === 0 ? ' active' : '');
+    btn.textContent = mon.name;
+    btn.onclick = () => {
+      monsterIndex = idx;
+      statusBadge.textContent = `操作中: ${mon.name} (64×64)`;
+      document.querySelectorAll('.mon-btn').forEach((b, i) => {
+        b.classList.toggle('active', i === idx);
+      });
+    };
+    selectorEl.appendChild(btn);
+  });
+
+  function bindButton(id, dir) {
+    const btn = document.getElementById(id);
+    const start = (e) => { e.preventDefault(); keys[dir] = true; };
+    const end = (e) => { e.preventDefault(); keys[dir] = false; };
+    btn.addEventListener('touchstart', start);
+    btn.addEventListener('touchend', end);
+    btn.addEventListener('touchcancel', end);
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('mouseup', end);
+    btn.addEventListener('mouseleave', end);
+  }
+  bindButton('btnUp', 'up');
+  bindButton('btnDown', 'down');
+  bindButton('btnLeft', 'left');
+  bindButton('btnRight', 'right');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') keys.up = true;
+    if (e.key === 'ArrowDown') keys.down = true;
+    if (e.key === 'ArrowLeft') keys.left = true;
+    if (e.key === 'ArrowRight') keys.right = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp') keys.up = false;
+    if (e.key === 'ArrowDown') keys.down = false;
+    if (e.key === 'ArrowLeft') keys.left = false;
+    if (e.key === 'ArrowRight') keys.right = false;
+  });
+
+  function drawMap() {
+    const tile = 40;
+    const cols = Math.ceil(canvas.width / tile);
+    const rows = Math.ceil(canvas.height / tile);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#2e6f2b' : '#265c23';
+        ctx.fillRect(c * tile, r * tile, tile, tile);
+
+        if ((r * 7 + c * 5) % 6 === 0) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(c * tile + 14, r * tile + 16, 4, 4);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(c * tile + 16, r * tile + 14, 4, 4);
+        } else if ((r * 3 + c * 11) % 7 === 0) {
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(c * tile + 22, r * tile + 24, 3, 6);
+          ctx.fillRect(c * tile + 26, r * tile + 26, 3, 4);
+        }
+      }
+    }
+  }
+
+  function update() {
+    let moving = false;
+    if (keys.up) { player.y -= player.speed; moving = true; }
+    if (keys.down) { player.y += player.speed; moving = true; }
+    if (keys.left) { player.x -= player.speed; player.facingLeft = true; moving = true; }
+    if (keys.right) { player.x += player.speed; player.facingLeft = false; moving = true; }
+
+    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+    return moving;
+  }
+
   function loop(timestamp) {
-    if (timestamp - lastTime > interval) {
-      const frames = MONSTERS[monsterIndex].frames;
-      currentFrame = (currentFrame + 1) % frames.length;
+    const isMoving = update();
+    const animInterval = isMoving ? 150 : 340;
+
+    if (timestamp - lastTime > animInterval) {
+      const sprites = MONSTERS[monsterIndex].sprites;
+      currentFrame = (currentFrame + 1) % sprites.length;
       lastTime = timestamp;
     }
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawMap();
 
-    const pixelSize = 18;
-    const offsetX = (canvas.width - 12 * pixelSize) / 2;
-    const offsetY = (canvas.height - 10 * pixelSize) / 2;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(
+      player.x + player.size / 2,
+      player.y + player.size - 8,
+      player.size * 0.34,
+      player.size * 0.1,
+      0, 0, Math.PI * 2
+    );
+    ctx.fill();
 
-    drawMonster(MONSTERS[monsterIndex].frames[currentFrame], offsetX, offsetY, pixelSize);
+    const sprite = MONSTERS[monsterIndex].sprites[currentFrame];
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (player.facingLeft) {
+      ctx.translate(player.x + player.size, player.y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sprite, 0, 0, player.size, player.size);
+    } else {
+      ctx.drawImage(sprite, player.x, player.y, player.size, player.size);
+    }
+    ctx.restore();
 
     requestAnimationFrame(loop);
   }
 
   requestAnimationFrame(loop);
 </script>
-
 </body>
 </html>
