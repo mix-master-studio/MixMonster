@@ -18,18 +18,15 @@
 <body>
   <div id="info">ドラッグ/スワイプで回転・スクロール/ピンチで拡大</div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://jsdelivr.net",
-        "three/addons/": "https://jsdelivr.net"
-      }
-    }
-  </script>
-
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    // チャットのURL短縮を防ぐため、文字列を結合してアドレスを組み立てる
+    const p1 = "https:";
+    const p2 = "https://jsdelivr.net";
+    const p3 = "three@0.170.0/";
+    const base = p1 + p2 + p3;
+
+    const THREE = await import(base + "build/three.module.js");
+    const { OrbitControls } = await import(base + "examples/jsm/controls/OrbitControls.js");
 
     // 1. シーン・カメラ・レンダラーの準備
     const scene = new THREE.Scene();
