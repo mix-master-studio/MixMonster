@@ -18,9 +18,18 @@
 <body>
   <div id="info">ドラッグ/スワイプで回転・スクロール/ピンチで拡大</div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://jsdelivr.net",
+        "three/addons/": "https://jsdelivr.net"
+      }
+    }
+  </script>
+
   <script type="module">
-    import * as THREE from 'https://jsdelivr.net';
-    import { OrbitControls } from 'https://jsdelivr.net';
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // 1. シーン・カメラ・レンダラーの準備
     const scene = new THREE.Scene();
