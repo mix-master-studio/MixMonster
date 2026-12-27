@@ -2,725 +2,144 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>64x64 高精細4方向モンスターRPG</title>
+  <title>3Dボクセル・ミニドラゴン</title>
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: #0f172a;
-      color: #ffffff;
-      font-family: sans-serif;
-      height: 100vh;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    /* 上画面：フィールド（55%） */
-    .top-screen {
-      flex: 55;
-      background-color: #1a2e1a;
-      border-bottom: 4px solid #1e293b;
-      position: relative;
-      overflow: hidden;
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
-    }
-    .status-badge {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 2px solid #38bdf8;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: bold;
+    body { margin: 0; overflow: hidden; background-color: #1a1a2e; }
+    canvas { display: block; }
+    #info {
+      position: absolute; top: 15px; left: 15px;
+      color: #fff; font-family: sans-serif; font-size: 14px;
+      background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 6px;
       pointer-events: none;
     }
-
-    /* 下画面：操作パネル（45%） */
-    .bottom-screen {
-      flex: 45;
-      background-color: #16213e;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-evenly;
-      padding: 8px 12px;
-    }
-    .selector {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      width: 100%;
-      max-width: 400px;
-    }
-    .mon-btn {
-      background-color: #1e293b;
-      color: #94a3b8;
-      border: 2px solid #334155;
-      border-radius: 8px;
-      padding: 8px 2px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .mon-btn.active {
-      background-color: #0284c7;
-      color: #ffffff;
-      border-color: #7dd3fc;
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
-    }
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 64px);
-      grid-template-rows: repeat(3, 52px);
-      gap: 6px;
-    }
-    .d-btn {
-      background-color: #1e293b;
-      color: #f8fafc;
-      border: 2px solid #475569;
-      border-bottom-width: 5px;
-      border-radius: 12px;
-      font-size: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .d-btn:active {
-      background-color: #38bdf8;
-      color: #0f172a;
-      border-bottom-width: 2px;
-      transform: translateY(3px);
-    }
-    .empty { visibility: hidden; }
   </style>
 </head>
 <body>
+  <div id="info">ドラッグ/スワイプで回転・スクロール/ピンチで拡大</div>
 
-  <div class="top-screen" id="topScreen">
-    <div class="status-badge" id="statusBadge">スライム｜前向き</div>
-    <canvas id="gameCanvas"></canvas>
-  </div>
-
-  <div class="bottom-screen">
-    <div class="selector" id="selector"></div>
-    <div class="dpad">
-      <div class="empty"></div>
-      <button class="d-btn" id="btnUp">▲</button>
-      <div class="empty"></div>
-      <button class="d-btn" id="btnLeft">◀</button>
-      <div class="empty"></div>
-      <button class="d-btn" id="btnRight">▶</button>
-      <div class="empty"></div>
-      <button class="d-btn" id="btnDown">▼</button>
-      <div class="empty"></div>
-    </div>
-  </div>
-
-<script>
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const topScreen = document.getElementById('topScreen');
-  const selectorEl = document.getElementById('selector');
-  const statusBadge = document.getElementById('statusBadge');
-
-  function resizeCanvas() {
-    canvas.width = topScreen.clientWidth;
-    canvas.height = topScreen.clientHeight;
-    ctx.imageSmoothingEnabled = false;
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  const PALETTE = {
-    '.': null,
-    'K': '#0f172a',
-    'W': '#ffffff',
-    'G': '#e2e8f0',
-    'D': '#94a3b8',
-    'X': '#475569',
-    'L': '#a5f3fc',
-    'S': '#06b6d4',
-    'B': '#0284c7',
-    'N': '#0369a1',
-    'V': '#d8b4fe',
-    'P': '#9333ea',
-    'M': '#6b21a8',
-    'Q': '#3b0764',
-    'U': '#fef08a',
-    'Y': '#facc15',
-    'O': '#f97316',
-    'R': '#ef4444',
-    'C': '#b91c1c',
-    'H': '#7f1d1d'
-  };
-
-  function createGrid() {
-    return Array.from({ length: 64 }, () => Array(64).fill('.'));
-  }
-
-  function px(g, x, y, ch) {
-    const ix = Math.round(x), iy = Math.round(y);
-    if (ix >= 0 && ix < 64 && iy >= 0 && iy < 64) g[iy][ix] = ch;
-  }
-
-  function rect(g, x0, y0, w, h, ch) {
-    for (let y = Math.round(y0); y < Math.round(y0 + h); y++) {
-      for (let x = Math.round(x0); x < Math.round(x0 + w); x++) {
-        px(g, x, y, ch);
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
       }
     }
-  }
+  </script>
 
-  function ellipse(g, cx, cy, rx, ry, ch) {
-    for (let y = 0; y < 64; y++) {
-      for (let x = 0; x < 64; x++) {
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0) g[y][x] = ch;
-      }
-    }
-  }
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-  function tri(g, x1, y1, x2, y2, x3, y3, ch) {
-    const minX = Math.max(0, Math.floor(Math.min(x1, x2, x3)));
-    const maxX = Math.min(63, Math.ceil(Math.max(x1, x2, x3)));
-    const minY = Math.max(0, Math.floor(Math.min(y1, y2, y3)));
-    const maxY = Math.min(63, Math.ceil(Math.max(y1, y2, y3)));
-    const area = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
-    if (area === 0) return;
-    for (let y = minY; y <= maxY; y++) {
-      for (let x = minX; x <= maxX; x++) {
-        const w1 = ((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / area;
-        const w2 = ((x3 - x2) * (y - y2) - (y3 - y2) * (x - x2)) / area;
-        const w3 = ((x1 - x3) * (y - y3) - (y1 - y3) * (x - x3)) / area;
-        if (w1 >= 0 && w2 >= 0 && w3 >= 0) g[y][x] = ch;
-      }
-    }
-  }
+    // 1. シーン・カメラ・レンダラーの準備
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1a2e);
+    scene.fog = new THREE.FogExp2(0x1a1a2e, 0.03);
 
-  function outline(g) {
-    const src = g.map(r => [...r]);
-    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-    for (let y = 1; y < 63; y++) {
-      for (let x = 1; x < 63; x++) {
-        if (src[y][x] === '.') {
-          for (const [dx, dy] of dirs) {
-            if (src[y + dy][x + dx] !== '.') { g[y][x] = 'K'; break; }
-          }
-        }
-      }
-    }
-  }
-  // 1. スライム（4方向高精細）
-  function buildSlime(dir, frame) {
-    const g = createGrid();
-    const sq = frame === 1;
-    const cy = sq ? 43 : 39;
-    const rx = sq ? 24 : 20;
-    const ry = sq ? 14 : 18;
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(12, 10, 16);
 
-    tri(g, 32, cy - ry - 5, 24, cy - ry + 4, 40, cy - ry + 4, 'S');
-    ellipse(g, 32, cy, rx, ry, 'S');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true; // 影を有効化
+    document.body.appendChild(renderer.domElement);
 
-    for (let y = cy + 2; y < 60; y++) {
-      for (let x = 5; x < 59; x++) {
-        if (g[y][x] === 'S') {
-          if (y > cy + ry - 4) g[y][x] = 'N';
-          else if (y > cy + 4) g[y][x] = 'B';
-        }
-      }
-    }
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
 
-    const hx = dir === 'right' ? 35 : 25;
-    ellipse(g, hx, cy - ry * 0.35, rx * 0.55, ry * 0.4, 'L');
-    ellipse(g, hx - (dir === 'right' ? -4 : 4), cy - ry * 0.45, 3, 2, 'W');
-    rect(g, hx - (dir === 'right' ? -7 : 7), cy - ry * 0.15, 2, 2, 'W');
+    // 2. 光（ライティング）と地面
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
 
-    const ey = sq ? 43 : 38;
-    if (dir === 'down') {
-      if (!sq) {
-        ellipse(g, 25, ey, 2.6, 3.6, 'K');
-        ellipse(g, 39, ey, 2.6, 3.6, 'K');
-        rect(g, 24, ey - 2, 2, 2, 'W');
-        rect(g, 38, ey - 2, 2, 2, 'W');
-      } else {
-        rect(g, 22, ey, 5, 2, 'K'); rect(g, 23, ey - 1, 3, 1, 'K');
-        rect(g, 37, ey, 5, 2, 'K'); rect(g, 38, ey - 1, 3, 1, 'K');
-      }
-      rect(g, 29, ey + 5, 6, 2, 'K');
-      px(g, 28, ey + 4, 'K'); px(g, 35, ey + 4, 'K');
-    } else if (dir === 'right') {
-      if (!sq) {
-        ellipse(g, 43, ey, 2.4, 3.6, 'K');
-        rect(g, 43, ey - 2, 2, 2, 'W');
-      } else {
-        rect(g, 41, ey, 5, 2, 'K');
-        rect(g, 42, ey - 1, 3, 1, 'K');
-      }
-      rect(g, 44, ey + 5, 5, 2, 'K');
-      px(g, 43, ey + 4, 'K');
-    }
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(10, 20, 10);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
 
-    outline(g);
-    return g;
-  }
-
-  // 2. ヴァンパイアバット（4方向高精細）
-  function buildBat(dir, frame) {
-    const g = createGrid();
-    const flap = frame === 1;
-    const by = flap ? 33 : 29;
-
-    if (dir === 'down' || dir === 'up') {
-      if (!flap) {
-        tri(g, 24, by, 3, by - 14, 7, by + 9, 'P');
-        tri(g, 24, by, 7, by + 9, 22, by + 6, 'V');
-        tri(g, 40, by, 61, by - 14, 57, by + 9, 'P');
-        tri(g, 40, by, 57, by + 9, 42, by + 6, 'V');
-        tri(g, 24, by - 1, 3, by - 14, 5, by - 10, 'Q');
-        tri(g, 40, by - 1, 61, by - 14, 59, by - 10, 'Q');
-      } else {
-        tri(g, 24, by, 6, by + 18, 15, by + 21, 'P');
-        tri(g, 24, by, 15, by + 21, 24, by + 7, 'V');
-        tri(g, 40, by, 58, by + 18, 49, by + 21, 'P');
-        tri(g, 40, by, 49, by + 21, 40, by + 7, 'V');
-      }
-
-      tri(g, 22, by - 6, 20, by - 21, 29, by - 10, 'P');
-      tri(g, 42, by - 6, 44, by - 21, 35, by - 10, 'P');
-      if (dir === 'down') {
-        tri(g, 23, by - 8, 22, by - 17, 27, by - 10, 'V');
-        tri(g, 41, by - 8, 42, by - 17, 37, by - 10, 'V');
-      }
-
-      ellipse(g, 32, by + 6, 9, 10, 'M');
-      ellipse(g, 32, by - 2, 11, 10, dir === 'up' ? 'M' : 'P');
-      ellipse(g, 32, by - 4, 7, 5, dir === 'up' ? 'P' : 'V');
-
-      rect(g, 28, by + 16, 2, 4, 'Q');
-      rect(g, 34, by + 16, 2, 4, 'Q');
-
-      if (dir === 'down') {
-        rect(g, 25, by - 3, 4, 3, 'R'); rect(g, 35, by - 3, 4, 3, 'R');
-        px(g, 26, by - 3, 'W'); px(g, 36, by - 3, 'W');
-        rect(g, 28, by + 3, 8, 2, 'K');
-        rect(g, 28, by + 5, 2, 3, 'W'); rect(g, 34, by + 5, 2, 3, 'W');
-      } else {
-        rect(g, 30, by + 2, 4, 8, 'Q');
-      }
-    } else {
-      tri(g, 32, by - 2, 46, by - 14, 52, by + 2, 'Q');
-      tri(g, 28, by - 7, 26, by - 21, 35, by - 10, 'P');
-      tri(g, 30, by - 9, 29, by - 16, 33, by - 10, 'V');
-      ellipse(g, 30, by + 6, 8, 10, 'M');
-      ellipse(g, 32, by - 2, 10, 10, 'P');
-      rect(g, 37, by - 3, 4, 3, 'R');
-      px(g, 39, by - 3, 'W');
-      rect(g, 36, by + 3, 5, 2, 'K');
-      rect(g, 38, by + 5, 2, 3, 'W');
-
-      if (!flap) {
-        tri(g, 28, by + 1, 8, by - 12, 12, by + 10, 'P');
-        tri(g, 28, by + 1, 12, by + 10, 26, by + 8, 'V');
-        tri(g, 28, by, 8, by - 12, 10, by - 8, 'Q');
-      } else {
-        tri(g, 28, by + 2, 12, by + 18, 22, by + 21, 'P');
-        tri(g, 28, by + 2, 22, by + 21, 29, by + 9, 'V');
-      }
-      rect(g, 29, by + 16, 3, 4, 'Q');
-    }
-
-    outline(g);
-    return g;
-  }
-
-  // 3. スケルトン（4方向高精細）
-  function buildSkeleton(dir, frame) {
-    const g = createGrid();
-    const step = frame === 1;
-    const hy = step ? 17 : 16;
-
-    if (dir === 'down' || dir === 'up') {
-      ellipse(g, 32, hy, 12, 10, 'G');
-      ellipse(g, 34, hy + 2, 10, 8, 'D');
-      ellipse(g, 31, hy - 1, 10, 8, dir === 'up' ? 'D' : 'G');
-
-      if (dir === 'down') {
-        rect(g, 26, hy + 8, 12, 6, 'D');
-        rect(g, 27, hy + 8, 10, 5, 'G');
-        rect(g, 28, hy + 11, 1, 3, 'K');
-        rect(g, 31, hy + 11, 2, 3, 'K');
-        rect(g, 35, hy + 11, 1, 3, 'K');
-        ellipse(g, 27, hy + 1, 3.2, 3.4, 'K');
-        ellipse(g, 37, hy + 1, 3.2, 3.4, 'K');
-        px(g, 27, hy, 'R'); px(g, 37, hy, 'R');
-        tri(g, 32, hy + 3, 30, hy + 7, 34, hy + 7, 'K');
-      } else {
-        rect(g, 28, hy + 9, 8, 5, 'X');
-        rect(g, 31, hy - 5, 2, 8, 'X');
-      }
-
-      const by = hy + 15;
-      rect(g, 30, by, 4, 16, dir === 'up' ? 'G' : 'D');
-      for (let i = 0; i < 3; i++) {
-        rect(g, 23, by + 2 + i * 4, 18, 2, 'G');
-        rect(g, 24, by + 3 + i * 4, 16, 1, 'D');
-      }
-      if (dir === 'up') {
-        tri(g, 24, by + 1, 29, by + 2, 26, by + 9, 'D');
-        tri(g, 40, by + 1, 35, by + 2, 38, by + 9, 'D');
-      }
-      ellipse(g, 32, by + 16, 8, 3, 'G');
-
-      const armOffset = step ? 3 : -3;
-      rect(g, 18, by + 2 + armOffset, 3, 12, 'G');
-      rect(g, 43, by + 2 - armOffset, 3, 12, 'G');
-      ellipse(g, 19, by + 15 + armOffset, 2.5, 2.5, 'D');
-      ellipse(g, 44, by + 15 - armOffset, 2.5, 2.5, 'D');
-
-      const ly = by + 19;
-      rect(g, 25, ly, 3, step ? 10 : 12, 'G');
-      rect(g, 36, ly, 3, step ? 12 : 10, 'G');
-      rect(g, 23, ly + (step ? 10 : 12), 6, 3, 'D');
-      rect(g, 35, ly + (step ? 12 : 10), 6, 3, 'D');
-    } else {
-      ellipse(g, 32, hy, 11, 10, 'G');
-      ellipse(g, 30, hy + 1, 8, 8, 'D');
-      rect(g, 33, hy + 8, 9, 6, 'G');
-      rect(g, 37, hy + 11, 1, 3, 'K');
-      rect(g, 40, hy + 11, 1, 3, 'K');
-      ellipse(g, 38, hy + 1, 3, 3.5, 'K');
-      px(g, 39, hy, 'R');
-
-      const by = hy + 15;
-      rect(g, 27, by, 4, 16, 'D');
-      for (let i = 0; i < 3; i++) {
-        rect(g, 28, by + 2 + i * 4, 11, 2, 'G');
-      }
-      ellipse(g, 31, by + 16, 6, 3, 'G');
-
-      const ly = by + 19;
-      if (!step) {
-        rect(g, 25, ly, 3, 12, 'D'); rect(g, 25, ly + 10, 6, 3, 'D');
-        rect(g, 34, ly, 3, 12, 'G'); rect(g, 34, ly + 10, 6, 3, 'G');
-      } else {
-        rect(g, 30, ly, 3, 12, 'G'); rect(g, 30, ly + 10, 6, 3, 'G');
-      }
-      const ax = step ? 34 : 27;
-      rect(g, ax, by + 3, 3, 12, 'G');
-      ellipse(g, ax + 1, by + 16, 2.5, 2.5, 'D');
-    }
-
-    outline(g);
-    return g;
-  }
-  // 4. レッドドラゴン（4方向高精細）
-  function buildDragon(dir, frame) {
-    const g = createGrid();
-    const roar = frame === 1;
-    const hy = roar ? 21 : 23;
-
-    if (dir === 'down' || dir === 'up') {
-      if (!roar) {
-        tri(g, 24, 32, 7, 17, 11, 38, 'C');
-        tri(g, 24, 32, 11, 38, 22, 38, 'O');
-        tri(g, 40, 32, 57, 17, 53, 38, 'C');
-        tri(g, 40, 32, 53, 38, 42, 38, 'O');
-      } else {
-        tri(g, 24, 30, 3, 9, 7, 42, 'C');
-        tri(g, 24, 30, 7, 42, 22, 38, 'O');
-        tri(g, 40, 30, 61, 9, 57, 42, 'C');
-        tri(g, 40, 30, 57, 42, 42, 38, 'O');
-      }
-
-      ellipse(g, 32, 42, 13, 13, 'R');
-      ellipse(g, 32, 44, 11, 11, 'C');
-      ellipse(g, 32, 41, 11, 10, 'R');
-
-      if (dir === 'down') {
-        tri(g, 42, 49, 57, 44, 45, 54, 'R');
-        ellipse(g, 58, 41, 4, 5, 'O');
-        ellipse(g, 58, 42, 2.5, 3, 'Y');
-
-        ellipse(g, 32, 44, 8, 10, 'Y');
-        ellipse(g, 32, 43, 6, 8, 'U');
-        for (let y = 38; y <= 50; y += 4) rect(g, 27, y, 10, 1, 'O');
-      } else {
-        tri(g, 32, 50, 28, 60, 36, 60, 'R');
-        ellipse(g, 32, 60, 4, 3, 'O');
-        ellipse(g, 32, 60, 2, 1.5, 'Y');
-        for (let sy = 31; sy <= 45; sy += 6) {
-          tri(g, 32, sy, 29, sy + 4, 35, sy + 4, 'Y');
-        }
-      }
-
-      tri(g, 22, 16, 17, 6, 26, 14, 'Y');
-      tri(g, 42, 16, 47, 6, 38, 14, 'Y');
-      ellipse(g, 32, hy, 13, 10, 'R');
-      ellipse(g, 30, hy - 3, 8, 5, 'O');
-
-      if (dir === 'down') {
-        rect(g, 23, hy - 2, 4, 4, 'W'); rect(g, 25, hy - 1, 2, 3, 'K');
-        rect(g, 37, hy - 2, 4, 4, 'W'); rect(g, 37, hy - 1, 2, 3, 'K');
-        if (roar) {
-          ellipse(g, 32, hy + 5, 6, 4, 'K');
-          rect(g, 28, hy + 2, 2, 2, 'W'); rect(g, 34, hy + 2, 2, 2, 'W');
-          ellipse(g, 32, hy + 7, 4, 3, 'O'); ellipse(g, 32, hy + 7, 2, 1.5, 'Y');
-        } else {
-          rect(g, 27, hy + 4, 10, 2, 'K');
-          rect(g, 28, hy + 5, 2, 2, 'W'); rect(g, 34, hy + 5, 2, 2, 'W');
-        }
-      } else {
-        tri(g, 32, hy - 6, 29, hy - 1, 35, hy - 1, 'Y');
-      }
-
-      ellipse(g, 19, 41, 4, 3, 'R'); ellipse(g, 45, 41, 4, 3, 'R');
-      ellipse(g, 24, 55, 5, 4, 'C'); ellipse(g, 40, 55, 5, 4, 'C');
-      if (dir === 'down') {
-        rect(g, 20, 57, 2, 2, 'W'); rect(g, 23, 57, 2, 2, 'W');
-        rect(g, 39, 57, 2, 2, 'W'); rect(g, 42, 57, 2, 2, 'W');
-      }
-    } else {
-      tri(g, 22, 47, 5, 43, 18, 54, 'R');
-      tri(g, 18, 50, 5, 43, 14, 54, 'C');
-      ellipse(g, 5, 40, 4, 5, 'O');
-      ellipse(g, 5, 41, 2.5, 3, 'Y');
-
-      if (!roar) {
-        tri(g, 26, 33, 10, 15, 16, 36, 'C');
-        tri(g, 26, 33, 16, 36, 26, 38, 'O');
-      } else {
-        tri(g, 26, 31, 6, 8, 12, 38, 'C');
-        tri(g, 26, 31, 12, 38, 26, 38, 'O');
-      }
-
-      ellipse(g, 31, 42, 12, 13, 'R');
-      ellipse(g, 38, 43, 6, 10, 'Y');
-      ellipse(g, 39, 43, 4, 8, 'U');
-      for (let y = 38; y <= 50; y += 4) rect(g, 35, y, 7, 1, 'O');
-
-      tri(g, 27, 16, 18, 6, 32, 14, 'Y');
-
-      ellipse(g, 33, hy, 12, 10, 'R');
-      ellipse(g, 42, hy + 2, 7, 6, 'R');
-      ellipse(g, 31, hy - 3, 7, 4, 'O');
-
-      rect(g, 36, hy - 3, 4, 4, 'W');
-      rect(g, 38, hy - 2, 2, 3, 'K');
-
-      if (roar) {
-        rect(g, 39, hy + 4, 9, 4, 'K');
-        rect(g, 43, hy + 3, 2, 2, 'W');
-        ellipse(g, 53, hy + 6, 5, 3, 'O');
-        ellipse(g, 53, hy + 6, 3, 1.5, 'Y');
-      } else {
-        rect(g, 39, hy + 4, 9, 2, 'K');
-        rect(g, 44, hy + 5, 2, 2, 'W');
-      }
-
-      ellipse(g, 39, 40, 5, 3, 'R');
-      rect(g, 43, 40, 2, 2, 'W');
-      ellipse(g, 31, 55, 6, 4, 'C');
-      rect(g, 35, 57, 2, 2, 'W');
-      rect(g, 38, 57, 2, 2, 'W');
-    }
-
-    outline(g);
-    return g;
-  }
-
-  // 全モンスターの4方向×2フレームをキャッシュ生成
-  const DIRS = ['down', 'up', 'right'];
-  const DIR_LABELS = { down: '前向き', up: '後ろ向き', right: '右向き', left: '左向き' };
-
-  const MONSTERS = [
-    { name: 'スライム', builder: buildSlime },
-    { name: 'コウモリ', builder: buildBat },
-    { name: 'スケルトン', builder: buildSkeleton },
-    { name: 'ドラゴン', builder: buildDragon }
-  ];
-
-  MONSTERS.forEach(mon => {
-    mon.sprites = {};
-    DIRS.forEach(dir => {
-      mon.sprites[dir] = [0, 1].map(frame => {
-        const grid = mon.builder(dir, frame);
-        const off = document.createElement('canvas');
-        off.width = 64;
-        off.height = 64;
-        const octx = off.getContext('2d');
-        for (let y = 0; y < 64; y++) {
-          for (let x = 0; x < 64; x++) {
-            const ch = grid[y][x];
-            if (ch !== '.' && PALETTE[ch]) {
-              octx.fillStyle = PALETTE[ch];
-              octx.fillRect(x, y, 1, 1);
-            }
-          }
-        }
-        return off;
-      });
-    });
-  });
-
-  // ゲーム状態
-  let monsterIndex = 0;
-  let currentFrame = 0;
-  let lastTime = 0;
-
-  const player = {
-    x: 120,
-    y: 120,
-    size: 92,
-    speed: 3.2,
-    dir: 'down'
-  };
-
-  const keys = { up: false, down: false, left: false, right: false };
-
-  function updateBadge() {
-    statusBadge.textContent = `${MONSTERS[monsterIndex].name}｜${DIR_LABELS[player.dir]}`;
-  }
-
-  MONSTERS.forEach((mon, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'mon-btn' + (idx === 0 ? ' active' : '');
-    btn.textContent = mon.name;
-    btn.onclick = () => {
-      monsterIndex = idx;
-      updateBadge();
-      document.querySelectorAll('.mon-btn').forEach((b, i) => {
-        b.classList.toggle('active', i === idx);
-      });
-    };
-    selectorEl.appendChild(btn);
-  });
-
-  function bindButton(id, dir) {
-    const btn = document.getElementById(id);
-    const start = (e) => { e.preventDefault(); keys[dir] = true; };
-    const end = (e) => { e.preventDefault(); keys[dir] = false; };
-    btn.addEventListener('touchstart', start);
-    btn.addEventListener('touchend', end);
-    btn.addEventListener('touchcancel', end);
-    btn.addEventListener('mousedown', start);
-    btn.addEventListener('mouseup', end);
-    btn.addEventListener('mouseleave', end);
-  }
-  bindButton('btnUp', 'up');
-  bindButton('btnDown', 'down');
-  bindButton('btnLeft', 'left');
-  bindButton('btnRight', 'right');
-
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp') keys.up = true;
-    if (e.key === 'ArrowDown') keys.down = true;
-    if (e.key === 'ArrowLeft') keys.left = true;
-    if (e.key === 'ArrowRight') keys.right = true;
-  });
-  window.addEventListener('keyup', (e) => {
-    if (e.key === 'ArrowUp') keys.up = false;
-    if (e.key === 'ArrowDown') keys.down = false;
-    if (e.key === 'ArrowLeft') keys.left = false;
-    if (e.key === 'ArrowRight') keys.right = false;
-  });
-
-  function drawMap() {
-    const tile = 40;
-    const cols = Math.ceil(canvas.width / tile);
-    const rows = Math.ceil(canvas.height / tile);
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#2e6f2b' : '#265c23';
-        ctx.fillRect(c * tile, r * tile, tile, tile);
-        if ((r * 7 + c * 5) % 6 === 0) {
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(c * tile + 14, r * tile + 16, 4, 4);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(c * tile + 16, r * tile + 14, 4, 4);
-        } else if ((r * 3 + c * 11) % 7 === 0) {
-          ctx.fillStyle = '#4ade80';
-          ctx.fillRect(c * tile + 22, r * tile + 24, 3, 6);
-          ctx.fillRect(c * tile + 26, r * tile + 26, 3, 4);
-        }
-      }
-    }
-  }
-
-  function update() {
-    let moving = false;
-    let nextDir = player.dir;
-
-    if (keys.up) { player.y -= player.speed; nextDir = 'up'; moving = true; }
-    if (keys.down) { player.y += player.speed; nextDir = 'down'; moving = true; }
-    if (keys.left) { player.x -= player.speed; nextDir = 'left'; moving = true; }
-    if (keys.right) { player.x += player.speed; nextDir = 'right'; moving = true; }
-
-    if (nextDir !== player.dir) {
-      player.dir = nextDir;
-      updateBadge();
-    }
-
-    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
-    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
-    return moving;
-  }
-
-  function loop(timestamp) {
-    const isMoving = update();
-    const animInterval = isMoving ? 150 : 340;
-
-    if (timestamp - lastTime > animInterval) {
-      currentFrame = (currentFrame + 1) % 2;
-      lastTime = timestamp;
-    }
-
-    drawMap();
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(
-      player.x + player.size / 2,
-      player.y + player.size - 8,
-      player.size * 0.34,
-      player.size * 0.1,
-      0, 0, Math.PI * 2
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({ color: 0x16213e, roughness: 0.8 })
     );
-    ctx.fill();
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -4;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-    const baseDir = player.dir === 'left' ? 'right' : player.dir;
-    const sprite = MONSTERS[monsterIndex].sprites[baseDir][currentFrame];
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    if (player.dir === 'left') {
-      ctx.translate(player.x + player.size, player.y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(sprite, 0, 0, player.size, player.size);
-    } else {
-      ctx.drawImage(sprite, player.x, player.y, player.size, player.size);
+    // 3. ボクセルを配置する関数
+    const boxGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96); // 少し隙間を作るとブロック感が出る
+    function addVoxel(parent, x, y, z, color) {
+      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4 });
+      const mesh = new THREE.Mesh(boxGeo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
     }
-    ctx.restore();
 
-    requestAnimationFrame(loop);
-  }
+    // 4. ドラゴンのパーツ組み立て（[x, y, z, 色]）
+    const dragon = new THREE.Group();
+    scene.add(dragon);
 
-  requestAnimationFrame(loop);
-</script>
+    const RED = 0xe94560;
+    const DARK_RED = 0x903749;
+    const BELLY = 0xf9ed69;
+    const HORN = 0xeeeeee;
+    const EYE = 0x111111;
+
+    // 体と頭のデータ
+    const bodyData = [
+      // 胴体
+      [-1,0,-1,RED],[0,0,-1,RED],[1,0,-1,RED],
+      [-1,0,0,RED],[0,0,0,BELLY],[1,0,0,RED],
+      [-1,1,-1,RED],[0,1,-1,RED],[1,1,-1,RED],
+      [-1,1,0,RED],[0,1,0,BELLY],[1,1,0,RED],
+      // 頭
+      [-1,2,0,RED],[0,2,0,RED],[1,2,0,RED],
+      [-1,2,1,RED],[0,2,1,RED],[1,2,1,RED],
+      [-1,3,0,RED],[0,3,0,RED],[1,3,0,RED],
+      [-1,3,1,RED],[0,3,1,RED],[1,3,1,RED],
+      // 目と鼻先
+      [-1,3,2,EYE],[0,3,2,RED],[1,3,2,EYE],
+      [-1,2,2,RED],[0,2,2,RED],[1,2,2,RED],
+      // ツノと背びれ
+      [-1,4,0,HORN],[1,4,0,HORN],
+      [0,2,-2,DARK_RED],[0,1,-2,DARK_RED],
+      // しっぽ
+      [0,0,-2,RED],[0,0,-3,RED],[0,1,-4,DARK_RED],
+      // 手足
+      [-2,1,1,RED],[2,1,1,RED],
+      [-1,-1,0,DARK_RED],[1,-1,0,DARK_RED]
+    ];
+    bodyData.forEach(v => addVoxel(dragon, v[0], v[1], v[2], v[3]));
+
+    // 羽（左右で別グループにして羽ばたかせる）
+    const leftWing = new THREE.Group();
+    const rightWing = new THREE.Group();
+    [[-2,1,-1,DARK_RED],[-3,2,-1,DARK_RED],[-4,2,-1,RED],[-3,1,-1,RED]].forEach(v => addVoxel(leftWing, v[0], v[1], v[2], v[3]));
+    [[2,1,-1,DARK_RED],[3,2,-1,DARK_RED],[4,2,-1,RED],[3,1,-1,RED]].forEach(v => addVoxel(rightWing, v[0], v[1], v[2], v[3]));
+    dragon.add(leftWing, rightWing);
+
+    // 5. アニメーションループ
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // 上下にふわふわ浮遊＆羽ばたき
+      dragon.position.y = Math.sin(t * 3) * 0.4;
+      leftWing.rotation.z = Math.sin(t * 8) * 0.3;
+      rightWing.rotation.z = -Math.sin(t * 8) * 0.3;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // 画面リサイズ対応
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
 </body>
 </html>
