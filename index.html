@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>高精細3Dボクセルモンスター</title>
+  <title>64x64x64 超精密3Dボクセルモンスター</title>
   <style>
-    body { margin: 0; overflow: hidden; background-color: #121629; touch-action: none; }
+    body { margin: 0; overflow: hidden; background-color: #0f1322; touch-action: none; }
     canvas { display: block; }
     #info {
       position: absolute; top: 15px; left: 15px;
       color: #fff; font-family: sans-serif; font-size: 13px;
-      background: rgba(0,0,0,0.6); padding: 8px 12px; border-radius: 6px;
+      background: rgba(0,0,0,0.65); padding: 8px 12px; border-radius: 6px;
       pointer-events: none;
     }
     #joy-zone {
@@ -31,7 +31,7 @@
   </style>
 </head>
 <body>
-  <div id="info">高精細3Dボクセル / 左下スティック移動・スワイプ回転</div>
+  <div id="info">64×64×64 超精密ボクセル / スティック移動・スワイプ回転</div>
   <div id="joy-zone"><div id="joy-knob"></div></div>
 
   <script type="importmap">
@@ -48,15 +48,15 @@
 
     // 1. シーン・カメラ・レンダラー
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x121629);
-    scene.fog = new THREE.FogExp2(0x121629, 0.016);
+    scene.background = new THREE.Color(0x0f1322);
+    scene.fog = new THREE.FogExp2(0x0f1322, 0.015);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(0, 14, 22);
+    camera.position.set(0, 13, 21);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
@@ -66,52 +66,86 @@
 
     // 2. ライティングと地面
     scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    dirLight.position.set(18, 35, 18);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    dirLight.position.set(20, 40, 20);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
     scene.add(dirLight);
 
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshStandardMaterial({ color: 0x1b263b, roughness: 0.85 })
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.85 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(80, 40, 0x2b3d5b, 0x223047);
+    const grid = new THREE.GridHelper(90, 45, 0x283a59, 0x1e2b42);
     grid.position.y = 0.01;
     scene.add(grid);
 
-    // 3. 高速・高精細ボクセルビルダー（InstancedMesh使用）
-    class VoxelBuilder {
+    // 3. 64x64x64対応・表面シェル最適化ボクセルビルダー
+    class HDVoxelBuilder {
       constructor() {
         this.map = new Map();
       }
-      set(x, y, z, color) {
-        this.map.set(`${x},${y},${z}`, [x, y, z, color]);
+      key(x, y, z) {
+        return `${x},${y},${z}`;
       }
-      box(x0, y0, z0, x1, y1, z1, color) {
-        for (let x = x0; x <= x1; x++) {
-          for (let y = y0; y <= y1; y++) {
-            for (let z = z0; z <= z1; z++) {
-              this.set(x, y, z, color);
+      set(x, y, z, color) {
+        x = Math.round(x); y = Math.round(y); z = Math.round(z);
+        this.map.set(this.key(x, y, z), [x, y, z, color]);
+      }
+      ellipsoid(cx, cy, cz, rx, ry, rz, colorFn) {
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+            for (let z = Math.floor(cz - rz); z <= Math.ceil(cz + rz); z++) {
+              const nx = (x - cx) / rx, ny = (y - cy) / ry, nz = (z - cz) / rz;
+              const d = nx * nx + ny * ny + nz * nz;
+              if (d <= 1.0) {
+                const c = typeof colorFn === 'function' ? colorFn(x, y, z, nx, ny, nz, d) : colorFn;
+                if (c !== null) this.set(x, y, z, c);
+              }
             }
           }
         }
       }
-      build(voxelSize = 0.28) {
-        const items = Array.from(this.map.values());
-        const geo = new THREE.BoxGeometry(voxelSize * 0.96, voxelSize * 0.96, voxelSize * 0.96);
-        const mat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.05 });
-        const inst = new THREE.InstancedMesh(geo, mat, items.length);
+      taperTube(p0, p1, r0, r1, colorFn) {
+        const steps = Math.max(Math.abs(p1[0]-p0[0]), Math.abs(p1[1]-p0[1]), Math.abs(p1[2]-p0[2]), 1) * 2;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const cx = p0[0] + (p1[0] - p0[0]) * t;
+          const cy = p0[1] + (p1[1] - p0[1]) * t;
+          const cz = p0[2] + (p1[2] - p0[2]) * t;
+          const r = r0 + (r1 - r0) * t;
+          this.ellipsoid(cx, cy, cz, r, r, r, colorFn);
+        }
+      }
+      build(voxelSize = 0.085) {
+        // 6方向すべてが埋まっている内部ブロックを除外（軽量化）
+        const visible = [];
+        for (const [k, v] of this.map.entries()) {
+          const [x, y, z] = v;
+          if (
+            this.map.has(this.key(x + 1, y, z)) &&
+            this.map.has(this.key(x - 1, y, z)) &&
+            this.map.has(this.key(x, y + 1, z)) &&
+            this.map.has(this.key(x, y - 1, z)) &&
+            this.map.has(this.key(x, y, z + 1)) &&
+            this.map.has(this.key(x, y, z - 1))
+          ) continue;
+          visible.push(v);
+        }
+
+        const geo = new THREE.BoxGeometry(voxelSize * 0.98, voxelSize * 0.98, voxelSize * 0.98);
+        const mat = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.08 });
+        const inst = new THREE.InstancedMesh(geo, mat, visible.length);
         inst.castShadow = true;
         inst.receiveShadow = true;
 
         const dummy = new THREE.Object3D();
         const col = new THREE.Color();
-        items.forEach(([x, y, z, hex], i) => {
+        visible.forEach(([x, y, z, hex], i) => {
           dummy.position.set(x * voxelSize, (y + 0.5) * voxelSize, z * voxelSize);
           dummy.updateMatrix();
           inst.setMatrixAt(i, dummy.matrix);
@@ -124,113 +158,156 @@
       }
     }
 
-    // 4. プレイヤー：高精細3Dボクセル・ドラゴン
+    // 4. プレイヤー：64x64x64 インフェルノ・ドラゴン
     const dragon = new THREE.Group();
-    const db = new VoxelBuilder();
-    const R = 0xe94560, DR = 0x903749, YL = 0xf9ed69, WH = 0xf5f6fa, BK = 0x111111, OR = 0xff9a00;
+    const db = new HDVoxelBuilder();
+    const R1 = 0xd63031, R2 = 0xff4757, DR = 0x781c2e, Y1 = 0xfeca57, Y2 = 0xff9f43, WH = 0xf5f6fa, BK = 0x111111;
 
-    db.box(-3, 2, -2, 3, 7, 2, R);     // 胴体
-    db.box(-2, 2, 2, 2, 6, 3, YL);     // 腹
-    for (let y = 3; y <= 7; y += 2) db.set(0, y, -3, WH); // 背びれ
-    db.box(-3, 8, -1, 3, 12, 3, R);    // 頭
-    db.box(-2, 8, 4, 2, 10, 6, DR);    // 鼻先
-    db.box(-2, 10, 4, 2, 10, 5, R);
-    db.set(-2, 8, 6, WH); db.set(2, 8, 6, WH); // キバ
-    db.set(-3, 10, 2, BK); db.set(3, 10, 2, BK); // 目
-    db.set(-3, 11, 2, YL); db.set(3, 11, 2, YL);
-    for (let i = 0; i < 4; i++) {
-      db.set(-2, 13 + i, -1 - i, WH);  // ツノ
-      db.set(2, 13 + i, -1 - i, WH);
-    }
-    for (let i = 0; i < 6; i++) {
-      const r = i < 3 ? 2 : 1;
-      db.box(-r, 2 + Math.floor(i / 2), -3 - i, r, 2 + Math.floor(i / 2) + r, -3 - i, R); // 尻尾
-    }
-    db.box(-1, 5, -10, 1, 7, -9, OR);  // 尻尾の炎
-    db.set(0, 8, -9, YL);
-    [-3, 3].forEach(sx => {
-      db.box(sx, 0, -1, sx, 2, 1, DR); // 脚
-      db.set(sx, 0, 2, WH);
-      const ax = sx + (sx < 0 ? -1 : 1);
-      db.box(ax, 4, 0, ax, 6, 1, R);   // 腕
-      db.set(ax, 3, 1, WH);
+    // 胴体と腹部の蛇腹
+    db.ellipsoid(0, 18, 0, 10, 12, 9, (x, y, z, nx, ny, nz) => {
+      if (nz > 0.45 && Math.abs(nx) < 0.65) return (y % 4 === 0) ? Y2 : Y1;
+      return ny > 0.3 ? R2 : (ny < -0.4 ? DR : R1);
     });
-    dragon.add(db.build(0.28));
+    // 首と頭部・顎
+    db.taperTube([0, 28, 1], [0, 38, 4], 6.5, 5.5, (x, y, z, nx, ny, nz) => nz > 0.4 ? Y1 : R1);
+    db.ellipsoid(0, 43, 6, 8.5, 7.5, 9.5, (x, y, z, nx, ny, nz) => ny > 0.35 ? R2 : R1);
+    db.ellipsoid(0, 41, 14, 6.0, 4.2, 7.5, (x, y, z, nx, ny, nz) => ny < -0.2 ? DR : R2);
+    // 鼻の穴・キバ・目・角
+    [-2, 2].forEach(sx => {
+      db.set(sx * 1.5, 44, 20, DR);
+      db.taperTube([sx * 2.2, 38, 18], [sx * 2.2, 35, 18], 1.1, 0.4, WH); // キバ
+      db.ellipsoid(sx * 3.8, 45, 11, 1.8, 2.2, 1.8, BK); // 目
+      db.set(sx * 4.2, 46, 12, Y1);
+      db.taperTube([sx * 2.5, 49, 3], [sx * 4.5, 58, -6], 2.4, 0.6, (x, y, z, nx, ny) => ny > 0 ? WH : 0xb2bec3); // 角
+    });
+    // 背びれ（首〜背中）
+    for (let i = 0; i < 6; i++) {
+      db.taperTube([0, 44 - i * 5, -2 - i * 1.2], [0, 47 - i * 5, -7 - i * 1.4], 1.8, 0.4, Y2);
+    }
+    // 尻尾と先端の炎
+    const tailPts = [[0,11,-7],[0,9,-14],[0,10,-21],[0,14,-27],[0,20,-31]];
+    const tailR = [6.5, 5.0, 3.6, 2.2, 1.0];
+    for (let i = 0; i < tailPts.length - 1; i++) {
+      db.taperTube(tailPts[i], tailPts[i+1], tailR[i], tailR[i+1], (x, y, z, nx, ny) => ny < -0.3 ? DR : R1);
+    }
+    db.ellipsoid(0, 24, -31, 3.5, 5.0, 3.5, (x, y, z, nx, ny) => ny > 0.2 ? 0xfff200 : Y2);
+    // 脚と腕・3本ツメ
+    [-1, 1].forEach(s => {
+      db.taperTube([s*8, 13, 0], [s*10, 4, 2], 4.2, 3.2, DR);
+      db.ellipsoid(s*10, 2, 4, 3.8, 2.2, 4.8, R1);
+      [-2, 0, 2].forEach(c => db.taperTube([s*10 + c, 1.5, 8], [s*10 + c, 1, 11], 0.9, 0.3, WH));
+      db.taperTube([s*9, 24, 3], [s*13, 17, 8], 2.8, 2.0, R2);
+      [-1.2, 1.2].forEach(c => db.taperTube([s*13 + c, 16, 9], [s*13 + c, 14, 11], 0.8, 0.3, WH));
+    });
+    dragon.add(db.build(0.085));
 
-    // 翼（左右独立グループ）
-    function createWing(dir) {
-      const wb = new VoxelBuilder();
-      for (let i = 0; i < 6; i++) {
-        const x = dir * (1 + i);
-        const topY = 4 - Math.floor(i / 2);
-        wb.box(x, 0, 0, x, topY, 0, DR);
-        if (i < 5) wb.box(x, 1, 0, x, topY - 1, 0, R);
-        if (i === 2 || i === 5) wb.set(x, topY + 1, 0, WH);
+    // 巨大な左右の翼（全幅64スケール）
+    function createHDWing(dir) {
+      const wb = new HDVoxelBuilder();
+      wb.taperTube([0, 0, 0], [dir*12, 12, -2], 2.0, 1.5, DR);
+      wb.taperTube([dir*12, 12, -2], [dir*26, 6, -4], 1.5, 0.8, DR);
+      wb.set(dir*12, 14, -2, WH);
+      for (let u = 1; u <= 25; u++) {
+        const topY = u <= 12 ? u : 12 - (u - 12) * 0.45;
+        const botY = -8 + Math.sin((u / 25) * Math.PI * 2) * 2.5;
+        for (let y = Math.floor(botY); y <= Math.ceil(topY); y++) {
+          wb.set(dir * u, y, -3, y > topY - 2 ? R1 : R2);
+        }
       }
-      const mesh = wb.build(0.28);
-      mesh.position.set(dir * 3 * 0.28, 6 * 0.28, -1 * 0.28);
+      const mesh = wb.build(0.085);
+      mesh.position.set(dir * 7 * 0.085, 25 * 0.085, -4 * 0.085);
       return mesh;
     }
-    const leftWing = createWing(-1);
-    const rightWing = createWing(1);
+    const leftWing = createHDWing(-1);
+    const rightWing = createHDWing(1);
     dragon.add(leftWing, rightWing);
     scene.add(dragon);
-    // 5. モンスター1：高精細キングブルースライム
+
+    // 5. モンスター1：64x64x64 ロイヤル・キングスライム
     const slime = new THREE.Group();
-    const sb = new VoxelBuilder();
-    const SB = 0x00a8ff, SL = 0x7ef9ff, DB = 0x0077b6, GD = 0xfbc531;
-    for (let x = -5; x <= 5; x++) {
-      for (let y = 0; y <= 7; y++) {
-        for (let z = -5; z <= 5; z++) {
-          const nx = x / 5.2, ny = Math.max(0, y - 1.5) / 6.0, nz = z / 5.2;
-          if (nx * nx + ny * ny * 1.2 + nz * nz <= 1.0) {
-            let c = SB;
-            if (y >= 5) c = SL;
-            else if (x <= -3 || z <= -3) c = DB;
-            else if (x >= 3 && y >= 3 && z >= 2) c = WH;
+    const sb = new HDVoxelBuilder();
+    const SB1 = 0x0097e6, SB2 = 0x00a8ff, SB3 = 0x48dbfb, GD1 = 0xfbc531, GD2 = 0xe1b12c;
+
+    // 滑らかなドーム型ボディ（横44×高さ38×奥行き44）
+    for (let x = -22; x <= 22; x++) {
+      for (let y = 0; y <= 36; y++) {
+        for (let z = -22; z <= 22; z++) {
+          const squash = y < 8 ? 1.0 + (8 - y) * 0.025 : 1.0;
+          const nx = x / (20 * squash), ny = Math.max(0, y - 5) / 30, nz = z / (20 * squash);
+          const d = nx * nx + Math.pow(ny, 1.8) + nz * nz;
+          if (d <= 1.0) {
+            let c = SB2;
+            if (y < 6 || nx < -0.5 || nz < -0.5) c = SB1;
+            else if (ny > 0.55) c = SB3;
+            // 右上の大きなツヤ（ハイライト）
+            if (x >= 7 && x <= 13 && y >= 19 && y <= 27 && z >= 10) c = WH;
             sb.set(x, y, z, c);
           }
         }
       }
     }
-    [-2, 2].forEach(ex => {
-      sb.set(ex, 3, 5, BK);
-      sb.set(ex, 4, 5, WH);
+    // 瞳と大きな笑顔の口
+    [-7, 7].forEach(ex => {
+      sb.ellipsoid(ex, 16, 18.5, 2.6, 3.8, 1.5, BK);
+      sb.ellipsoid(ex + 0.8, 17.5, 19.5, 1.0, 1.3, 1.0, WH);
     });
-    sb.box(-1, 2, 5, 1, 2, 5, R);      // 口
-    sb.box(-2, 8, -2, 2, 9, 2, GD);    // 王冠
-    [-2, 0, 2].forEach(cx => {
-      sb.set(cx, 10, -2, GD); sb.set(cx, 10, 2, GD);
-      sb.set(-2, 10, cx, GD); sb.set(2, 10, cx, GD);
-    });
-    sb.set(0, 9, 2, R);                // 王冠の宝石
-    slime.add(sb.build(0.32));
-    slime.position.set(8, 0, -6);
+    for (let x = -8; x <= 8; x++) {
+      const my = 9 + Math.floor((x * x) / 18);
+      sb.ellipsoid(x, my, 19, 1.2, 1.5, 1.5, R1);
+    }
+    // 黄金の王冠と3色の宝石
+    for (let a = 0; a < 360; a += 4) {
+      const rad = (a * Math.PI) / 180;
+      const r = 9;
+      const cx = Math.cos(rad) * r, cz = Math.sin(rad) * r;
+      const peak = (a % 60 === 0) ? 45 : ((a % 30 === 0) ? 42 : 40);
+      for (let y = 35; y <= peak; y++) {
+        sb.ellipsoid(cx, y, cz, 1.1, 1.0, 1.1, y % 2 === 0 ? GD1 : GD2);
+      }
+    }
+    sb.ellipsoid(0, 38, 9.5, 1.8, 1.8, 1.5, R2);
+    sb.ellipsoid(-7, 38, 6.5, 1.5, 1.5, 1.5, 0x2ecc71);
+    sb.ellipsoid(7, 38, 6.5, 1.5, 1.5, 1.5, 0x9b59b6);
+
+    slime.add(sb.build(0.095));
+    slime.position.set(9, 0, -7);
     scene.add(slime);
 
-    // 6. モンスター2：高精細ストーンゴーレム
+    // 6. モンスター2：64x64x64 エンシェント・タイタン
     const golem = new THREE.Group();
-    const gb = new VoxelBuilder();
-    const GY = 0x7f8c8d, LG = 0xa4b0be, DG = 0x2f3542, CR = 0x1dd1a1;
-    [-3, 3].forEach(lx => {
-      gb.box(lx - 1, 0, -1, lx + 1, 4, 1, GY); // 脚
-      gb.box(lx - 1, 0, -1, lx + 1, 1, 2, DG); // 足首
+    const gb = new HDVoxelBuilder();
+    const GY1 = 0x576574, GY2 = 0x8395a7, DG = 0x222f3e, CR1 = 0x10ac84, CR2 = 0x1dd1a1;
+
+    // 岩の質感シェーダ関数
+    const rockShade = (x, y, z, nx, ny) => {
+      const n = (Math.sin(x * 0.7) + Math.cos(y * 0.8) + Math.sin(z * 0.7));
+      if (n < -1.4) return DG; // ひび割れ
+      return ny > 0.2 || n > 0.6 ? GY2 : GY1;
+    };
+
+    // 太い両脚
+    [-11, 11].forEach(lx => {
+      gb.ellipsoid(lx, 9, 0, 5.5, 9.5, 5.5, rockShade);
+      gb.ellipsoid(lx, 2.5, 2, 6.5, 3.0, 7.5, DG);
     });
-    gb.box(-5, 5, -3, 5, 11, 3, GY);   // 胴体
-    gb.box(-4, 6, -2, 4, 10, 2, LG);
-    gb.box(-2, 7, 3, 2, 10, 3, DG);    // 胸装甲
-    gb.box(-1, 8, 4, 1, 9, 4, CR);     // 緑コア
-    [-6, 6].forEach(sx => {
-      gb.box(sx - 1, 9, -2, sx + 1, 12, 2, DG); // 肩当て
-      gb.set(sx, 13, 0, WH);
-      gb.box(sx - 1, 4, -1, sx + 1, 8, 1, GY);  // 腕
-      gb.box(sx - 1, 2, -2, sx + 1, 3, 2, DG);  // 拳
+    // 逆三角形の巨体と発光コア
+    gb.ellipsoid(0, 29, 0, 17, 13, 10, rockShade);
+    gb.ellipsoid(0, 30, 8.5, 8.5, 7.5, 3.0, DG);
+    gb.ellipsoid(0, 30, 10.5, 4.5, 4.5, 2.0, (x, y, z, nx, ny, nz, d) => d < 0.35 ? WH : (d < 0.7 ? CR2 : CR1));
+    // 肩アーマーと巨大な岩腕
+    [-1, 1].forEach(s => {
+      gb.ellipsoid(s * 21, 37, 0, 8.5, 7.5, 8.5, rockShade);
+      gb.taperTube([s * 21, 39, 0], [s * 27, 46, 0], 2.5, 0.5, WH); // 肩スパイク
+      gb.taperTube([s * 22, 32, 0], [s * 24, 15, 3], 5.8, 6.5, rockShade);
+      gb.ellipsoid(s * 24, 11, 4, 7.2, 6.5, 7.2, DG); // 岩の拳
     });
-    gb.box(-3, 12, -2, 3, 15, 2, GY);  // 頭
-    gb.box(-2, 13, 2, 2, 14, 2, DG);   // バイザー
-    gb.box(-1, 13, 3, 1, 13, 3, OR);   // 光る目
-    golem.add(gb.build(0.32));
-    golem.position.set(-10, 0, -8);
+    // 頭部と光る単眼バイザー
+    gb.ellipsoid(0, 47, 1, 9.5, 7.5, 8.5, rockShade);
+    gb.ellipsoid(0, 47, 8.5, 7.2, 2.6, 2.2, DG);
+    gb.ellipsoid(0, 47, 10.2, 4.5, 1.3, 1.2, (x, y, z, nx) => Math.abs(nx) < 0.4 ? Y1 : Y2);
+
+    golem.add(gb.build(0.095));
+    golem.position.set(-11, 0, -9);
     scene.add(golem);
 
     // 7. 仮想スティック＆キーボード入力
@@ -338,3 +415,4 @@
   </script>
 </body>
 </html>
+
