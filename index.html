@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>3Dボクセル・ミニドラゴン</title>
   <style>
     body { margin: 0; overflow: hidden; background-color: #1a1a2e; }
@@ -20,8 +21,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com",
-        "three/addons/": "https://unpkg.com"
+        "three": "https://jsdelivr.net",
+        "three/addons/": "https://jsdelivr.net"
       }
     }
   </script>
@@ -40,7 +41,8 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true; // 影を有効化
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -65,7 +67,7 @@
     scene.add(floor);
 
     // 3. ボクセルを配置する関数
-    const boxGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96); // 少し隙間を作るとブロック感が出る
+    const boxGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
     function addVoxel(parent, x, y, z, color) {
       const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4 });
       const mesh = new THREE.Mesh(boxGeo, mat);
