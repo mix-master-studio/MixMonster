@@ -2,39 +2,58 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3Dボクセル・ミニドラゴン</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>3Dボクセルモンスター探索</title>
   <style>
-    body { margin: 0; overflow: hidden; background-color: #1a1a2e; }
+    body { margin: 0; overflow: hidden; background-color: #1a1a2e; touch-action: none; }
     canvas { display: block; }
     #info {
       position: absolute; top: 15px; left: 15px;
-      color: #fff; font-family: sans-serif; font-size: 14px;
+      color: #fff; font-family: sans-serif; font-size: 13px;
       background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 6px;
+      pointer-events: none;
+    }
+    /* 仮想スティックUI */
+    #joy-zone {
+      position: absolute; bottom: 30px; left: 30px;
+      width: 110px; height: 110px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-radius: 50%;
+      touch-action: none;
+    }
+    #joy-knob {
+      position: absolute; top: 35px; left: 35px;
+      width: 40px; height: 40px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
       pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <div id="info">ドラッグ/スワイプで回転・スクロール/ピンチで拡大</div>
+  <div id="info">左下スティックで移動 / 画面スワイプで視点回転</div>
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three.module.js"
+      }
+    }
+  </script>
 
   <script type="module">
-    // チャットのURL短縮を防ぐため、文字列を結合してアドレスを組み立てる
-    const p1 = "https:";
-    const p2 = "https://jsdelivr.net";
-    const p3 = "three@0.170.0/";
-    const base = p1 + p2 + p3;
+    import * as THREE from 'three';
+    import { OrbitControls } from './OrbitControls.js';
 
-    const THREE = await import(base + "build/three.module.js");
-    const { OrbitControls } = await import(base + "examples/jsm/controls/OrbitControls.js");
-
-    // 1. シーン・カメラ・レンダラーの準備
+    // 1. シーン・カメラ・レンダラー
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1a1a2e);
-    scene.fog = new THREE.FogExp2(0x1a1a2e, 0.03);
+    scene.fog = new THREE.FogExp2(0x1a1a2e, 0.02);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(12, 10, 16);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(0, 14, 22);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -44,96 +63,195 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05; // 地面の下に潜らない制限
 
-    // 2. 光（ライティング）と地面
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambientLight);
-
+    // 2. ライティングと地面
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    dirLight.position.set(10, 20, 10);
+    dirLight.position.set(15, 30, 15);
     dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
     scene.add(dirLight);
 
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40),
-      new THREE.MeshStandardMaterial({ color: 0x16213e, roughness: 0.8 })
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x16213e, roughness: 0.85 })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -4;
+    floor.position.y = -1.5;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // 3. ボクセルを配置する関数
+    const grid = new THREE.GridHelper(80, 40, 0x0f3460, 0x0f3460);
+    grid.position.y = -1.49;
+    scene.add(grid);
+
+    // 3. ボクセル生成ヘルパー
     const boxGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
-    function addVoxel(parent, x, y, z, color) {
-      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4 });
-      const mesh = new THREE.Mesh(boxGeo, mat);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
+    function buildVoxelGroup(data) {
+      const group = new THREE.Group();
+      data.forEach(([x, y, z, color]) => {
+        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+        const mesh = new THREE.Mesh(boxGeo, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      });
+      return group;
     }
 
-    // 4. ドラゴンのパーツ組み立て（[x, y, z, 色]）
-    const dragon = new THREE.Group();
+    // 4. プレイヤー：ミニドラゴン
+    const R = 0xe94560, DR = 0x903749, YL = 0xf9ed69, WH = 0xeeeeee, BK = 0x111111;
+    const dragon = buildVoxelGroup([
+      [-1,0,-1,R],[0,0,-1,R],[1,0,-1,R],[-1,0,0,R],[0,0,0,YL],[1,0,0,R],
+      [-1,1,-1,R],[0,1,-1,R],[1,1,-1,R],[-1,1,0,R],[0,1,0,YL],[1,1,0,R],
+      [-1,2,0,R],[0,2,0,R],[1,2,0,R],[-1,2,1,R],[0,2,1,R],[1,2,1,R],
+      [-1,3,0,R],[0,3,0,R],[1,3,0,R],[-1,3,1,R],[0,3,1,R],[1,3,1,R],
+      [-1,3,2,BK],[0,3,2,R],[1,3,2,BK],[-1,2,2,R],[0,2,2,R],[1,2,2,R],
+      [-1,4,0,WH],[1,4,0,WH],[0,2,-2,DR],[0,1,-2,DR],
+      [0,0,-2,R],[0,0,-3,R],[0,1,-4,DR],
+      [-2,1,1,R],[2,1,1,R],[-1,-1,0,DR],[1,-1,0,DR]
+    ]);
+    const leftWing = buildVoxelGroup([[-2,1,-1,DR],[-3,2,-1,DR],[-4,2,-1,R],[-3,1,-1,R]]);
+    const rightWing = buildVoxelGroup([[2,1,-1,DR],[3,2,-1,DR],[4,2,-1,R],[3,1,-1,R]]);
+    dragon.add(leftWing, rightWing);
     scene.add(dragon);
 
-    const RED = 0xe94560;
-    const DARK_RED = 0x903749;
-    const BELLY = 0xf9ed69;
-    const HORN = 0xeeeeee;
-    const EYE = 0x111111;
+    // 5. モンスター1：ブルースライム
+    const SB = 0x00d2ff, SL = 0x7ef9ff;
+    const slime = buildVoxelGroup([
+      [-1,-1,-1,SB],[0,-1,-1,SB],[1,-1,-1,SB],
+      [-1,-1,0,SB],[0,-1,0,SB],[1,-1,0,SB],
+      [-1,-1,1,SB],[0,-1,1,SB],[1,-1,1,SB],
+      [-1,0,-1,SL],[0,0,-1,SL],[1,0,-1,SL],
+      [-1,0,0,SL],[0,0,0,SL],[1,0,0,SL],
+      [-1,0,1,BK],[0,0,1,SL],[1,0,1,BK],
+      [0,1,0,SL]
+    ]);
+    slime.position.set(8, 0, -6);
+    scene.add(slime);
 
-    // 体と頭のデータ
-    const bodyData = [
-      // 胴体
-      [-1,0,-1,RED],[0,0,-1,RED],[1,0,-1,RED],
-      [-1,0,0,RED],[0,0,0,BELLY],[1,0,0,RED],
-      [-1,1,-1,RED],[0,1,-1,RED],[1,1,-1,RED],
-      [-1,1,0,RED],[0,1,0,BELLY],[1,1,0,RED],
-      // 頭
-      [-1,2,0,RED],[0,2,0,RED],[1,2,0,RED],
-      [-1,2,1,RED],[0,2,1,RED],[1,2,1,RED],
-      [-1,3,0,RED],[0,3,0,RED],[1,3,0,RED],
-      [-1,3,1,RED],[0,3,1,RED],[1,3,1,RED],
-      // 目と鼻先
-      [-1,3,2,EYE],[0,3,2,RED],[1,3,2,EYE],
-      [-1,2,2,RED],[0,2,2,RED],[1,2,2,RED],
-      // ツノと背びれ
-      [-1,4,0,HORN],[1,4,0,HORN],
-      [0,2,-2,DARK_RED],[0,1,-2,DARK_RED],
-      // しっぽ
-      [0,0,-2,RED],[0,0,-3,RED],[0,1,-4,DARK_RED],
-      // 手足
-      [-2,1,1,RED],[2,1,1,RED],
-      [-1,-1,0,DARK_RED],[1,-1,0,DARK_RED]
-    ];
-    bodyData.forEach(v => addVoxel(dragon, v[0], v[1], v[2], v[3]));
+    // 6. モンスター2：ストーンゴーレム
+    const GY = 0x7f8c8d, DG = 0x34495e, EY = 0xff9f43;
+    const golem = buildVoxelGroup([
+      [-1,-1,0,DG],[1,-1,0,DG], // 脚
+      [-2,0,-1,GY],[-1,0,-1,GY],[0,0,-1,GY],[1,0,-1,GY],[2,0,-1,GY],
+      [-2,0,0,GY],[-1,0,0,GY],[0,0,0,DG],[1,0,0,GY],[2,0,0,GY],
+      [-2,1,-1,GY],[-1,1,-1,GY],[0,1,-1,GY],[1,1,-1,GY],[2,1,-1,GY],
+      [-2,1,0,GY],[-1,1,0,GY],[0,1,0,GY],[1,1,0,GY],[2,1,0,GY],
+      [-1,2,0,GY],[0,2,0,GY],[1,2,0,GY], // 頭
+      [-1,2,1,EY],[0,2,1,GY],[1,2,1,EY], // 光る目
+      [-3,1,0,DG],[-3,0,0,GY],[3,1,0,DG],[3,0,0,GY] // 腕
+    ]);
+    golem.position.set(-10, 0, -8);
+    scene.add(golem);
 
-    // 羽（左右で別グループにして羽ばたかせる）
-    const leftWing = new THREE.Group();
-    const rightWing = new THREE.Group();
-    [[-2,1,-1,DARK_RED],[-3,2,-1,DARK_RED],[-4,2,-1,RED],[-3,1,-1,RED]].forEach(v => addVoxel(leftWing, v[0], v[1], v[2], v[3]));
-    [[2,1,-1,DARK_RED],[3,2,-1,DARK_RED],[4,2,-1,RED],[3,1,-1,RED]].forEach(v => addVoxel(rightWing, v[0], v[1], v[2], v[3]));
-    dragon.add(leftWing, rightWing);
+    // 7. 仮想スティック＆キーボード入力処理
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    let moveX = 0, moveZ = 0, activeTouchId = null;
 
-    // 5. アニメーションループ
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const maxDist = 35;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxDist) {
+        dx = (dx / dist) * maxDist;
+        dy = (dy / dist) * maxDist;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      moveX = dx / maxDist;
+      moveZ = dy / maxDist;
+    }
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      activeTouchId = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeTouchId) {
+          updateJoystick(t.clientX, t.clientY);
+        }
+      }
+    }, { passive: false });
+
+    function resetJoystick() {
+      activeTouchId = null;
+      moveX = 0; moveZ = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+    joyZone.addEventListener('touchend', resetJoystick);
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    // PCキーボード対応
+    const keys = {};
+    window.addEventListener('keydown', (e) => keys[e.code] = true);
+    window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+    // 8. メインループ
     const clock = new THREE.Clock();
+    const forwardVec = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
+
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // 上下にふわふわ浮遊＆羽ばたき
-      dragon.position.y = Math.sin(t * 3) * 0.4;
-      leftWing.rotation.z = Math.sin(t * 8) * 0.3;
-      rightWing.rotation.z = -Math.sin(t * 8) * 0.3;
+      // キーボード入力の合成
+      let ix = moveX, iz = moveZ;
+      if (keys['ArrowLeft'] || keys['KeyA']) ix = -1;
+      if (keys['ArrowRight'] || keys['KeyD']) ix = 1;
+      if (keys['ArrowUp'] || keys['KeyW']) iz = -1;
+      if (keys['ArrowDown'] || keys['KeyS']) iz = 1;
+
+      // カメラの向きを基準に移動
+      if (Math.hypot(ix, iz) > 0.1) {
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        forwardVec.normalize();
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(rightVec, ix)
+          .addScaledVector(forwardVec, -iz)
+          .normalize();
+
+        const speed = 0.18;
+        dragon.position.addScaledVector(moveDir, speed);
+        camera.position.addScaledVector(moveDir, speed); // カメラも一緒に移動
+        controls.target.copy(dragon.position);
+
+        // 進行方向へ滑らかに回転
+        const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+        dragon.rotation.y = targetAngle;
+      }
+
+      // モンスターたちの待機アニメーション
+      dragon.position.y = Math.sin(t * 4) * 0.25;
+      leftWing.rotation.z = Math.sin(t * 10) * 0.35;
+      rightWing.rotation.z = -Math.sin(t * 10) * 0.35;
+
+      slime.position.y = Math.abs(Math.sin(t * 3.5)) * 1.2; // スライムのジャンプ
+      slime.lookAt(dragon.position.x, slime.position.y, dragon.position.z);
+
+      golem.position.y = Math.sin(t * 2) * 0.1; // ゴーレムの呼吸
+      golem.lookAt(dragon.position.x, golem.position.y, dragon.position.z);
 
       controls.update();
       renderer.render(scene, camera);
     }
     animate();
 
-    // 画面リサイズ対応
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
