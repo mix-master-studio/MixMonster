@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>3Dボクセルモンスター探索</title>
+  <title>64x64 3Dドットモンスター探索</title>
   <style>
-    body { margin: 0; overflow: hidden; background-color: #1a1a2e; touch-action: none; }
+    body { margin: 0; overflow: hidden; background-color: #121629; touch-action: none; }
     canvas { display: block; }
     #info {
       position: absolute; top: 15px; left: 15px;
       color: #fff; font-family: sans-serif; font-size: 13px;
-      background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 6px;
+      background: rgba(0,0,0,0.6); padding: 8px 12px; border-radius: 6px;
       pointer-events: none;
     }
-    /* 仮想スティックUI */
     #joy-zone {
       position: absolute; bottom: 30px; left: 30px;
       width: 110px; height: 110px;
@@ -25,14 +24,14 @@
     #joy-knob {
       position: absolute; top: 35px; left: 35px;
       width: 40px; height: 40px;
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       border-radius: 50%;
       pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <div id="info">左下スティックで移動 / 画面スワイプで視点回転</div>
+  <div id="info">64×64 ドットモード / 左下スティック移動・スワイプ回転</div>
   <div id="joy-zone"><div id="joy-knob"></div></div>
 
   <script type="importmap">
@@ -49,11 +48,11 @@
 
     // 1. シーン・カメラ・レンダラー
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a1a2e);
-    scene.fog = new THREE.FogExp2(0x1a1a2e, 0.02);
+    scene.background = new THREE.Color(0x121629);
+    scene.fog = new THREE.FogExp2(0x121629, 0.018);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(0, 14, 22);
+    camera.position.set(0, 12, 20);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -63,91 +62,165 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05; // 地面の下に潜らない制限
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
 
     // 2. ライティングと地面
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
     dirLight.position.set(15, 30, 15);
     dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
     scene.add(dirLight);
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshStandardMaterial({ color: 0x16213e, roughness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: 0x1b263b, roughness: 0.9 })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -1.5;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(80, 40, 0x0f3460, 0x0f3460);
-    grid.position.y = -1.49;
+    const grid = new THREE.GridHelper(80, 40, 0x2b3d5b, 0x223047);
+    grid.position.y = 0.01;
     scene.add(grid);
 
-    // 3. ボクセル生成ヘルパー
-    const boxGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
-    function buildVoxelGroup(data) {
-      const group = new THREE.Group();
-      data.forEach(([x, y, z, color]) => {
-        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
-        const mesh = new THREE.Mesh(boxGeo, mat);
-        mesh.position.set(x, y, z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        group.add(mesh);
+    // 3. 64x64 高精細ドットテクスチャ生成エンジン
+    function create64PixelMonster(drawFn, scale = 5.5) {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const px = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+      };
+      const sym = (x, y, w, h, color) => {
+        px(x, y, w, h, color);
+        px(size - x - w, y, w, h, color);
+      };
+
+      drawFn(px, sym);
+
+      // 1ドット黒アウトライン自動生成
+      const img = ctx.getImageData(0, 0, size, size);
+      const data = img.data;
+      const copy = new Uint8ClampedArray(data);
+      const isOpaque = (x, y) => {
+        if (x < 0 || y < 0 || x >= size || y >= size) return false;
+        return copy[(y * size + x) * 4 + 3] > 0;
+      };
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          if (copy[i + 3] === 0) {
+            if (isOpaque(x - 1, y) || isOpaque(x + 1, y) || isOpaque(x, y - 1) || isOpaque(x, y + 1)) {
+              data[i] = 18; data[i + 1] = 14; data[i + 2] = 28; data[i + 3] = 255;
+            }
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide
       });
+
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(scale, scale), mat);
+      mesh.position.y = scale / 2;
+      group.add(mesh);
+
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(scale * 0.32, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.02;
+      group.add(shadow);
+
+      group.userData.spriteMesh = mesh;
+      scene.add(group);
       return group;
     }
 
-    // 4. プレイヤー：ミニドラゴン
-    const R = 0xe94560, DR = 0x903749, YL = 0xf9ed69, WH = 0xeeeeee, BK = 0x111111;
-    const dragon = buildVoxelGroup([
-      [-1,0,-1,R],[0,0,-1,R],[1,0,-1,R],[-1,0,0,R],[0,0,0,YL],[1,0,0,R],
-      [-1,1,-1,R],[0,1,-1,R],[1,1,-1,R],[-1,1,0,R],[0,1,0,YL],[1,1,0,R],
-      [-1,2,0,R],[0,2,0,R],[1,2,0,R],[-1,2,1,R],[0,2,1,R],[1,2,1,R],
-      [-1,3,0,R],[0,3,0,R],[1,3,0,R],[-1,3,1,R],[0,3,1,R],[1,3,1,R],
-      [-1,3,2,BK],[0,3,2,R],[1,3,2,BK],[-1,2,2,R],[0,2,2,R],[1,2,2,R],
-      [-1,4,0,WH],[1,4,0,WH],[0,2,-2,DR],[0,1,-2,DR],
-      [0,0,-2,R],[0,0,-3,R],[0,1,-4,DR],
-      [-2,1,1,R],[2,1,1,R],[-1,-1,0,DR],[1,-1,0,DR]
-    ]);
-    const leftWing = buildVoxelGroup([[-2,1,-1,DR],[-3,2,-1,DR],[-4,2,-1,R],[-3,1,-1,R]]);
-    const rightWing = buildVoxelGroup([[2,1,-1,DR],[3,2,-1,DR],[4,2,-1,R],[3,1,-1,R]]);
-    dragon.add(leftWing, rightWing);
-    scene.add(dragon);
-
-    // 5. モンスター1：ブルースライム
-    const SB = 0x00d2ff, SL = 0x7ef9ff;
-    const slime = buildVoxelGroup([
-      [-1,-1,-1,SB],[0,-1,-1,SB],[1,-1,-1,SB],
-      [-1,-1,0,SB],[0,-1,0,SB],[1,-1,0,SB],
-      [-1,-1,1,SB],[0,-1,1,SB],[1,-1,1,SB],
-      [-1,0,-1,SL],[0,0,-1,SL],[1,0,-1,SL],
-      [-1,0,0,SL],[0,0,0,SL],[1,0,0,SL],
-      [-1,0,1,BK],[0,0,1,SL],[1,0,1,BK],
-      [0,1,0,SL]
-    ]);
+    // 4. プレイヤー：64x64 フレイムドラゴン
+    const dragon = create64PixelMonster((px, sym) => {
+      sym(4, 14, 14, 18, '#8b1e3f');
+      sym(6, 16, 11, 14, '#c72c41');
+      sym(8, 18, 8, 10, '#ee4540');
+      sym(10, 13, 3, 12, '#5c162e');
+      sym(14, 15, 2, 14, '#5c162e');
+      px(44, 46, 8, 5, '#c72c41');
+      px(50, 42, 6, 6, '#ee4540');
+      px(53, 35, 5, 8, '#ff9a00');
+      px(54, 32, 3, 5, '#fff200');
+      px(20, 28, 24, 24, '#c72c41');
+      px(22, 26, 20, 24, '#ee4540');
+      px(25, 32, 14, 18, '#f9ed69');
+      px(26, 36, 12, 2, '#f08a5d');
+      px(26, 41, 12, 2, '#f08a5d');
+      px(26, 46, 12, 2, '#f08a5d');
+      sym(18, 48, 8, 10, '#903749');
+      sym(17, 56, 3, 3, '#eeeeee');
+      sym(22, 56, 3, 3, '#eeeeee');
+      sym(15, 33, 6, 8, '#ee4540');
+      sym(14, 40, 2, 2, '#eeeeee');
+      sym(18, 40, 2, 2, '#eeeeee');
+      px(21, 10, 22, 18, '#ee4540');
+      px(23, 8, 18, 16, '#ff6b6b');
+      sym(19, 3, 4, 8, '#f5f6fa');
+      sym(20, 2, 2, 3, '#dcdde1');
+      sym(23, 15, 5, 5, '#1e272e');
+      sym(24, 16, 2, 2, '#ffdd59');
+      sym(26, 23, 2, 3, '#ffffff');
+    }, 5.8);
+    // 5. モンスター1：64x64 キングブルースライム
+    const slime = create64PixelMonster((px, sym) => {
+      px(25, 8, 14, 6, '#fbc531');
+      px(25, 5, 3, 4, '#fbc531');
+      px(30, 4, 4, 5, '#fbc531');
+      px(36, 5, 3, 4, '#fbc531');
+      px(31, 9, 2, 2, '#e84118');
+      px(12, 34, 40, 22, '#0097e6');
+      px(15, 24, 34, 30, '#00a8ff');
+      px(18, 18, 28, 34, '#48dbfb');
+      px(14, 48, 36, 8, '#0097e6');
+      px(19, 21, 5, 8, '#ffffff');
+      px(18, 31, 3, 3, '#ffffff');
+      sym(21, 33, 5, 7, '#192a56');
+      sym(22, 34, 2, 3, '#ffffff');
+      px(26, 43, 12, 3, '#e84118');
+      px(28, 45, 8, 2, '#ff7675');
+    }, 5.0);
     slime.position.set(8, 0, -6);
-    scene.add(slime);
 
-    // 6. モンスター2：ストーンゴーレム
-    const GY = 0x7f8c8d, DG = 0x34495e, EY = 0xff9f43;
-    const golem = buildVoxelGroup([
-      [-1,-1,0,DG],[1,-1,0,DG], // 脚
-      [-2,0,-1,GY],[-1,0,-1,GY],[0,0,-1,GY],[1,0,-1,GY],[2,0,-1,GY],
-      [-2,0,0,GY],[-1,0,0,GY],[0,0,0,DG],[1,0,0,GY],[2,0,0,GY],
-      [-2,1,-1,GY],[-1,1,-1,GY],[0,1,-1,GY],[1,1,-1,GY],[2,1,-1,GY],
-      [-2,1,0,GY],[-1,1,0,GY],[0,1,0,GY],[1,1,0,GY],[2,1,0,GY],
-      [-1,2,0,GY],[0,2,0,GY],[1,2,0,GY], // 頭
-      [-1,2,1,EY],[0,2,1,GY],[1,2,1,EY], // 光る目
-      [-3,1,0,DG],[-3,0,0,GY],[3,1,0,DG],[3,0,0,GY] // 腕
-    ]);
+    // 6. モンスター2：64x64 エンシェントゴーレム
+    const golem = create64PixelMonster((px, sym) => {
+      sym(4, 20, 14, 26, '#576574');
+      sym(6, 22, 10, 22, '#8395a7');
+      sym(5, 44, 12, 10, '#222f3e');
+      px(18, 18, 28, 28, '#576574');
+      px(20, 20, 24, 24, '#8395a7');
+      px(27, 26, 10, 10, '#10ac84');
+      px(29, 28, 6, 6, '#1dd1a1');
+      px(31, 30, 2, 2, '#ffffff');
+      px(22, 6, 20, 13, '#576574');
+      px(24, 8, 16, 10, '#8395a7');
+      px(25, 11, 14, 4, '#222f3e');
+      px(27, 12, 10, 2, '#ff9f43');
+      sym(19, 46, 10, 14, '#576574');
+      sym(21, 47, 6, 12, '#8395a7');
+    }, 6.8);
     golem.position.set(-10, 0, -8);
-    scene.add(golem);
 
-    // 7. 仮想スティック＆キーボード入力処理
+    // 7. 仮想スティック＆キーボード入力
     const joyZone = document.getElementById('joy-zone');
     const joyKnob = document.getElementById('joy-knob');
     let moveX = 0, moveZ = 0, activeTouchId = null;
@@ -179,9 +252,7 @@
     joyZone.addEventListener('touchmove', (e) => {
       e.preventDefault();
       for (const t of e.changedTouches) {
-        if (t.identifier === activeTouchId) {
-          updateJoystick(t.clientX, t.clientY);
-        }
+        if (t.identifier === activeTouchId) updateJoystick(t.clientX, t.clientY);
       }
     }, { passive: false });
 
@@ -193,7 +264,6 @@
     joyZone.addEventListener('touchend', resetJoystick);
     joyZone.addEventListener('touchcancel', resetJoystick);
 
-    // PCキーボード対応
     const keys = {};
     window.addEventListener('keydown', (e) => keys[e.code] = true);
     window.addEventListener('keyup', (e) => keys[e.code] = false);
@@ -202,19 +272,18 @@
     const clock = new THREE.Clock();
     const forwardVec = new THREE.Vector3();
     const rightVec = new THREE.Vector3();
+    const monsters = [dragon, slime, golem];
 
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // キーボード入力の合成
       let ix = moveX, iz = moveZ;
       if (keys['ArrowLeft'] || keys['KeyA']) ix = -1;
       if (keys['ArrowRight'] || keys['KeyD']) ix = 1;
       if (keys['ArrowUp'] || keys['KeyW']) iz = -1;
       if (keys['ArrowDown'] || keys['KeyS']) iz = 1;
 
-      // カメラの向きを基準に移動
       if (Math.hypot(ix, iz) > 0.1) {
         camera.getWorldDirection(forwardVec);
         forwardVec.y = 0;
@@ -228,24 +297,22 @@
 
         const speed = 0.18;
         dragon.position.addScaledVector(moveDir, speed);
-        camera.position.addScaledVector(moveDir, speed); // カメラも一緒に移動
+        camera.position.addScaledVector(moveDir, speed);
         controls.target.copy(dragon.position);
 
-        // 進行方向へ滑らかに回転
-        const targetAngle = Math.atan2(moveDir.x, moveDir.z);
-        dragon.rotation.y = targetAngle;
+        const screenRightDot = moveDir.dot(rightVec);
+        if (Math.abs(screenRightDot) > 0.1) {
+          dragon.userData.spriteMesh.scale.x = screenRightDot > 0 ? -1 : 1;
+        }
       }
 
-      // モンスターたちの待機アニメーション
-      dragon.position.y = Math.sin(t * 4) * 0.25;
-      leftWing.rotation.z = Math.sin(t * 10) * 0.35;
-      rightWing.rotation.z = -Math.sin(t * 10) * 0.35;
+      monsters.forEach(m => {
+        m.userData.spriteMesh.quaternion.copy(camera.quaternion);
+      });
 
-      slime.position.y = Math.abs(Math.sin(t * 3.5)) * 1.2; // スライムのジャンプ
-      slime.lookAt(dragon.position.x, slime.position.y, dragon.position.z);
-
-      golem.position.y = Math.sin(t * 2) * 0.1; // ゴーレムの呼吸
-      golem.lookAt(dragon.position.x, golem.position.y, dragon.position.z);
+      dragon.userData.spriteMesh.position.y = 2.9 + Math.sin(t * 5) * 0.25;
+      slime.userData.spriteMesh.position.y = 2.5 + Math.abs(Math.sin(t * 3.8)) * 0.9;
+      golem.userData.spriteMesh.position.y = 3.4 + Math.sin(t * 2.2) * 0.12;
 
       controls.update();
       renderer.render(scene, camera);
