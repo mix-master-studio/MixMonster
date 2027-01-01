@@ -180,15 +180,16 @@ button {
   opacity: 0.6;
 }
 
-/* ===== ガチャマシン（イラスト準拠） ===== */
+/* ===== ファンタジー魔法ガチャマシン ===== */
 .machine {
+  --m-scale: 1;
   position: absolute;
   z-index: 3;
-  top: 48px;
+  top: 52px;
   left: 50%;
   width: 250px;
   height: 380px;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(var(--m-scale));
   transition: transform 0.15s;
 }
 
@@ -197,62 +198,108 @@ button {
 }
 
 @keyframes machineRumble {
-  0% { transform: translateX(-50%) translate(-3px, 1px) rotate(-0.5deg); }
-  100% { transform: translateX(-50%) translate(3px, -1px) rotate(0.5deg); }
+  0% { transform: translateX(-50%) scale(var(--m-scale)) translate(-3px, 1px) rotate(-0.5deg); }
+  100% { transform: translateX(-50%) scale(var(--m-scale)) translate(3px, -1px) rotate(0.5deg); }
 }
 
-/* 赤い屋根／トップカバー */
+/* 黄金の王冠屋根＆魔石 */
 .machine-roof {
   position: absolute;
-  top: 0;
-  left: 20px;
-  width: 210px;
-  height: 36px;
-  background: linear-gradient(180deg, #ef4444 0%, #dc2626 50%, #991b1b 100%);
-  border: 4px solid #1e293b;
-  border-radius: 10px 10px 4px 4px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 2px 2px rgba(255,255,255,0.4);
-}
-.machine-roof:before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  left: 12px;
-  right: 12px;
-  height: 8px;
-  background: #dc2626;
-  border: 4px solid #1e293b;
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  top: 6px;
+  left: 24px;
+  width: 202px;
+  height: 38px;
+  background: linear-gradient(180deg, #7e22ce 0%, #4c1d95 55%, #2e1065 100%);
+  border: 3.5px solid #fbbf24;
+  border-radius: 100px 100px 8px 8px;
+  box-shadow: 0 -4px 18px rgba(251, 191, 36, 0.35), 0 4px 12px rgba(0,0,0,0.6), inset 0 3px 6px rgba(253, 224, 71, 0.45);
+  z-index: 4;
 }
 
-/* ガラスケース */
+/* 頂上の輝き宝玉 */
+.roof-gem {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 28px;
+  background: radial-gradient(circle at 32% 30%, #e0f2fe 0%, #38bdf8 40%, #1d4ed8 85%, #1e1b4b 100%);
+  border: 3px solid #fde047;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow: 0 0 16px #38bdf8, 0 0 6px #fde047;
+}
+.roof-gem:after {
+  content: "✦";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fef08a;
+  font-size: 13px;
+  text-shadow: 0 0 8px #fde047;
+}
+
+/* 屋根下の黄金モールディング */
+.roof-trim {
+  position: absolute;
+  bottom: -6px;
+  left: -10px;
+  right: -10px;
+  height: 11px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 50%, #b45309 100%);
+  border: 2.5px solid #451a03;
+  border-radius: 999px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+}
+
+/* 水晶クリスタル・チェンバー（ガラスケース） */
 .glass {
   position: absolute;
-  top: 32px;
+  top: 40px;
   left: 28px;
   width: 194px;
-  height: 195px;
-  background: radial-gradient(circle at 45% 30%, rgba(186, 230, 253, 0.45) 0%, rgba(56, 189, 248, 0.25) 55%, rgba(15, 23, 42, 0.75) 100%);
-  border: 4px solid #1e293b;
+  height: 188px;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(167, 139, 250, 0.35) 0%, rgba(56, 189, 248, 0.2) 50%, rgba(15, 23, 42, 0.85) 100%);
+  border: 4px solid #d97706;
   border-top: none;
-  box-shadow: inset 0 0 20px rgba(56, 189, 248, 0.35);
+  border-radius: 16px 16px 8px 8px;
+  box-shadow:
+    inset 0 0 28px rgba(139, 92, 246, 0.55),
+    inset 0 0 12px rgba(56, 189, 248, 0.4),
+    0 0 20px rgba(56, 189, 248, 0.25);
   overflow: hidden;
 }
 
+/* ガラス両脇の黄金支柱 */
+.glass-pillar {
+  position: absolute;
+  top: 42px;
+  width: 12px;
+  height: 185px;
+  background: linear-gradient(90deg, #92400e, #fbbf24 45%, #fef08a 60%, #b45309);
+  border: 2px solid #451a03;
+  border-radius: 4px;
+  z-index: 4;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5);
+}
+.glass-pillar.left  { left: 22px; }
+.glass-pillar.right { right: 22px; }
+
 .glass-reflection {
   position: absolute;
-  top: 6px;
-  left: 10px;
-  width: 10px;
+  top: 10px;
+  left: 14px;
+  width: 12px;
   height: 130px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.65), transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(186,230,253,0.15), transparent);
   border-radius: 999px;
-  transform: rotate(-8deg);
+  transform: rotate(-6deg);
   pointer-events: none;
 }
 
-/* ガラス内のツートンカプセル群 */
+/* ガラス内の魔法オーブカプセル群 */
 .dome-balls {
   position: absolute;
   inset: 0;
@@ -263,16 +310,36 @@ button {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 3.5px solid #1e293b;
-  box-shadow: inset 0 -2px 4px rgba(0,0,0,0.35), 0 2px 5px rgba(0,0,0,0.4);
+  border: 3px solid #fde68a;
+  box-shadow: inset 0 -3px 6px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.5);
 }
 
-/* イラスト準拠のツートンカラー */
-.dome-ball.b-purple { background: linear-gradient(var(--rot, 135deg), #7e22ce 49%, #ffffff 50%); }
-.dome-ball.b-green  { background: linear-gradient(var(--rot, 135deg), #15803d 49%, #ffffff 50%); }
-.dome-ball.b-orange { background: linear-gradient(var(--rot, 135deg), #ea580c 49%, #ffffff 50%); }
-.dome-ball.b-red    { background: linear-gradient(var(--rot, 135deg), #dc2626 49%, #ffffff 50%); }
-.dome-ball.b-blue   { background: linear-gradient(var(--rot, 135deg), #1d4ed8 49%, #ffffff 50%); }
+/* 魔法カプセルの宝石カラー＋金帯 */
+.dome-ball.b-purple {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%),
+    linear-gradient(var(--rot, 135deg), #9333ea 45%, #fbbf24 46%, #fbbf24 54%, #f3e8ff 55%);
+}
+.dome-ball.b-green {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%),
+    linear-gradient(var(--rot, 135deg), #059669 45%, #fbbf24 46%, #fbbf24 54%, #d1fae5 55%);
+}
+.dome-ball.b-orange {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%),
+    linear-gradient(var(--rot, 135deg), #d97706 45%, #fef08a 46%, #fef08a 54%, #fef3c7 55%);
+}
+.dome-ball.b-red {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%),
+    linear-gradient(var(--rot, 135deg), #e11d48 45%, #fbbf24 46%, #fbbf24 54%, #ffe4e6 55%);
+}
+.dome-ball.b-blue {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%),
+    linear-gradient(var(--rot, 135deg), #2563eb 45%, #fbbf24 46%, #fbbf24 54%, #dbeafe 55%);
+}
 
 .machine.shake .dome-ball {
   animation: ballDance 0.14s infinite alternate ease-in-out;
@@ -282,88 +349,142 @@ button {
   100% { transform: translate(var(--dx, 2px), var(--dy, -6px)) rotate(var(--dr, 20deg)); }
 }
 
-/* 赤い本体ボディ（参考画像準拠） */
+/* 魔法金属＆深紫の本体ボディ */
 .machine-body {
   position: absolute;
-  top: 223px;
-  left: 20px;
-  width: 210px;
-  height: 130px;
-  background: linear-gradient(180deg, #ef4444 0%, #dc2626 60%, #b91c1c 100%);
-  border: 4px solid #1e293b;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.35);
+  top: 224px;
+  left: 18px;
+  width: 214px;
+  height: 132px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.35), transparent 70%),
+    linear-gradient(180deg, #3b0764 0%, #1e1b4b 55%, #0f172a 100%);
+  border: 3.5px solid #f59e0b;
+  border-radius: 10px 10px 6px 6px;
+  box-shadow: 0 8px 26px rgba(0,0,0,0.75), inset 0 2px 4px rgba(253, 224, 71, 0.45);
 }
 
-/* 最下部のベースバー */
+/* 本体上部の黄金ベルト＆ルーン飾り */
+.machine-body:before {
+  content: "✦ ✧ ✦ ✧ ✦";
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  right: 8px;
+  height: 14px;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  border: 2px solid #451a03;
+  border-radius: 999px;
+  font-size: 8px;
+  line-height: 10px;
+  letter-spacing: 6px;
+  text-align: center;
+  color: #451a03;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+
+/* 最下部の古代台座ベース */
 .machine-base {
   position: absolute;
   bottom: 0;
-  left: 10px;
-  width: 230px;
-  height: 20px;
-  background: #dc2626;
-  border: 4px solid #1e293b;
-  border-radius: 6px;
-  box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+  left: 8px;
+  width: 234px;
+  height: 24px;
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 45%, #451a03 100%);
+  border: 3.5px solid #fde047;
+  border-radius: 8px 8px 10px 10px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.75), 0 0 12px rgba(251, 191, 36, 0.25);
+}
+.machine-base:after {
+  content: "◈ ───── ✦ ───── ◈";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: #fef08a;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 2px #000;
 }
 
-/* 左側の四角い排出口 */
+/* 左側のアーチ型召喚ゲート（排出口） */
 .dispenser {
   position: absolute;
-  top: 15px;
-  left: 18px;
-  width: 66px;
-  height: 82px;
-  background: #7f1d1d;
-  border: 4px solid #1e293b;
-  border-radius: 6px;
-  box-shadow: inset 0 4px 8px rgba(0,0,0,0.6);
+  top: 20px;
+  left: 16px;
+  width: 68px;
+  height: 88px;
+  background: radial-gradient(circle at 50% 45%, #3730a3 0%, #1e1b4b 55%, #020617 100%);
+  border: 3.5px solid #fbbf24;
+  border-radius: 36px 36px 8px 8px;
+  box-shadow: inset 0 0 16px rgba(99, 102, 241, 0.8), 0 0 10px rgba(251, 191, 36, 0.3);
+  overflow: hidden;
+}
+.dispenser:before {
+  content: "✦";
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 26px;
+  color: rgba(165, 180, 252, 0.35);
+  text-shadow: 0 0 10px #818cf8;
 }
 .dispenser-bottom-flap {
   position: absolute;
   bottom: 0;
-  left: -4px;
-  right: -4px;
-  height: 14px;
-  background: #991b1b;
-  border: 3px solid #1e293b;
-  border-radius: 4px;
+  left: -2px;
+  right: -2px;
+  height: 15px;
+  background: linear-gradient(180deg, #d97706, #78350f);
+  border-top: 2.5px solid #fde047;
 }
 
-/* 右上のコイン/メダル投入口 */
+/* 右上の星紋章メダル投入口 */
 .coin-slot {
   position: absolute;
   top: 16px;
-  right: 22px;
-  width: 20px;
-  height: 20px;
-  background: #7f1d1d;
-  border: 2px solid #1e293b;
+  right: 18px;
+  width: 24px;
+  height: 24px;
+  background: radial-gradient(circle, #fde047 0%, #b45309 100%);
+  border: 2.5px solid #451a03;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.45);
 }
 .coin-slot:after {
   content: "";
   width: 3.5px;
-  height: 12px;
-  background: #1e293b;
-  border-radius: 1px;
+  height: 13px;
+  background: #1e1b4b;
+  border-radius: 2px;
 }
 
-/* 正面右側のハンドル（イラスト準拠） */
+/* 正面右側の黄金魔導ギアハンドル */
 .handle-wrap {
   position: absolute;
-  top: 36px;
-  right: 18px;
+  top: 42px;
+  right: 16px;
   width: 74px;
   height: 74px;
   border-radius: 50%;
-  background: #94a3b8;
-  border: 4px solid #1e293b;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.4);
+  background: conic-gradient(
+    from 0deg,
+    #f59e0b 0deg 22deg, #78350f 22deg 45deg,
+    #fbbf24 45deg 67deg, #78350f 67deg 90deg,
+    #f59e0b 90deg 112deg, #78350f 112deg 135deg,
+    #fbbf24 135deg 157deg, #78350f 157deg 180deg,
+    #f59e0b 180deg 202deg, #78350f 202deg 225deg,
+    #fbbf24 225deg 247deg, #78350f 247deg 270deg,
+    #f59e0b 270deg 292deg, #78350f 292deg 315deg,
+    #fbbf24 315deg 337deg, #78350f 337deg 360deg
+  );
+  border: 3.5px solid #fef08a;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6), 0 0 12px rgba(251, 191, 36, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -371,24 +492,38 @@ button {
 }
 
 .handle-inner-disc {
-  width: 100%;
-  height: 100%;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: radial-gradient(circle, #cbd5e1 30%, #94a3b8 80%);
+  background: radial-gradient(circle, #4c1d95 30%, #1e1b4b 85%);
+  border: 2.5px solid #f59e0b;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* 中央の水平バー（つまみ） */
+/* 魔導ハンドルバー＋中央宝玉 */
 .handle-bar-knob {
-  width: 68px;
-  height: 24px;
-  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 50%, #94a3b8 100%);
-  border: 3.5px solid #1e293b;
-  border-radius: 6px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  width: 70px;
+  height: 22px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 50%, #92400e 100%);
+  border: 3px solid #451a03;
+  border-radius: 999px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.handle-bar-knob:after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fbcfe8, #ec4899 55%, #831843 100%);
+  border: 2px solid #fef08a;
+  box-shadow: 0 0 8px #f472b6;
 }
 
 .handle-wrap.turn {
@@ -416,8 +551,8 @@ button {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 4px solid #1e293b;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  border: 3.5px solid #fde047;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 12px rgba(253, 224, 71, 0.35);
 }
 
 #dropCapsule.roll {
@@ -749,7 +884,7 @@ button {
 /* レスポンシブ */
 @media(max-width: 420px) {
   .scene { height: 460px; }
-  .machine { top: 38px; transform: translateX(-50%) scale(0.92); }
+  .machine { top: 42px; --m-scale: 0.92; }
   .action-btn { font-size: 13.5px; padding: 10px 6px; }
   .result-grid { grid-template-columns: 1fr; }
 }
@@ -772,7 +907,6 @@ button {
     <div class="header-actions">
       <button class="mini-btn" onclick="openRatesModal()">📜 報酬一覧</button>
       <button class="mini-btn" id="audioToggleBtn" onclick="toggleAudio()">🔊 SE</button>
-      <button class="mini-btn" style="border-color:#f59e0b; color:#fde047;" onclick="addTestMedals(10)">➕ 10枚</button>
     </div>
   </div>
 
@@ -786,30 +920,37 @@ button {
       <div class="magic-circle-inner"></div>
     </div>
 
-    <!-- ガチャマシン（イラスト準拠） -->
+    <!-- ファンタジー魔法ガチャマシン -->
     <div class="machine" id="machine">
-      <!-- 赤い屋根 -->
-      <div class="machine-roof"></div>
+      <!-- 黄金の王冠屋根＆魔石 -->
+      <div class="machine-roof">
+        <div class="roof-gem"></div>
+        <div class="roof-trim"></div>
+      </div>
 
-      <!-- ガラスケース -->
+      <!-- 黄金の支柱 -->
+      <div class="glass-pillar left"></div>
+      <div class="glass-pillar right"></div>
+
+      <!-- クリスタル・チェンバー -->
       <div class="glass">
         <div class="glass-reflection"></div>
         <div class="dome-balls" id="domeBalls">
-          <!-- JSでランダムなツートンカプセルを配置 -->
+          <!-- JSでランダムな魔法カプセルを配置 -->
         </div>
       </div>
 
-      <!-- 赤い本体ボディ -->
+      <!-- 魔法金属＆深紫の本体ボディ -->
       <div class="machine-body">
-        <!-- 左側：排出口 -->
+        <!-- 左側：召喚ゲート（排出口） -->
         <div class="dispenser">
           <div class="dispenser-bottom-flap"></div>
         </div>
 
-        <!-- 右上：コイン投入スリット -->
+        <!-- 右上：星紋章メダル投入口 -->
         <div class="coin-slot"></div>
 
-        <!-- 正面右側：回転ハンドル -->
+        <!-- 正面右側：黄金魔導ギアハンドル -->
         <div class="handle-wrap" id="handle">
           <div class="handle-inner-disc">
             <div class="handle-bar-knob"></div>
@@ -817,7 +958,7 @@ button {
         </div>
       </div>
 
-      <!-- 最下部ベースバー -->
+      <!-- 最下部古代台座ベース -->
       <div class="machine-base"></div>
     </div>
 
@@ -868,17 +1009,17 @@ button {
     <div class="modal-body">
       <div class="rates-box">
         <div class="rates-summary">
-          <span>🌈 限定称号: 5.0%</span>
-          <span>🪙 ゴールド: 95.0%</span>
+          <span>🌈 限定称号: 1.0%</span>
+          <span>🪙 ゴールド: 99.0%</span>
         </div>
         ・ガチャメダル1枚で1回まわせます。<br>
         ・限定称号が当選すると<b>虹色に輝くカプセル</b>が出現します！
       </div>
 
-      <div class="rates-list-title">👑 ガチャ限定称号（全2種・合計5.0%）</div>
+      <div class="rates-list-title">👑 ガチャ限定称号（全2種・合計1.0%）</div>
       <div id="ratesTitleList"></div>
 
-      <div class="rates-list-title" style="margin-top:14px; color:#fde047;">🪙 ゴールド報酬（合計95.0%）</div>
+      <div class="rates-list-title" style="margin-top:14px; color:#fde047;">🪙 ゴールド報酬（合計99.0%）</div>
       <div id="ratesGoldList"></div>
     </div>
   </div>
@@ -1003,28 +1144,28 @@ try {
   obtainedTitles = JSON.parse(localStorage.getItem(GACHA_TITLES_KEY) || "{}");
 } catch(e) { obtainedTitles = {}; }
 
-// ガチャ限定の称号（2種類・合計確率5.0%）
+// ガチャ限定の称号（2種類・合計確率1.0%）
 const GACHA_EXCLUSIVE_TITLES = [
   {
     name: "幸運のメダリスト",
     desc: "ガチャマシンに愛されし強運の旅人",
     icon: "🌟",
     style: "gold",
-    rate: 3.0
+    rate: 0.6
   },
   {
     name: "星屑のガチャマスター",
     desc: "奇跡の確率を掴み取った極致の覇者",
     icon: "👑",
     style: "rainbow",
-    rate: 2.0
+    rate: 0.4
   }
 ];
 
-// ゴールド報酬（合計確率95.0%）
+// ゴールド報酬（合計確率99.0%）
 const GOLD_REWARDS = [
-  { amount: 300,   weight: 38 },
-  { amount: 500,   weight: 32 },
+  { amount: 300,   weight: 40 },
+  { amount: 500,   weight: 34 },
   { amount: 1000,  weight: 18 },
   { amount: 3000,  weight: 5 },
   { amount: 5000,  weight: 1.7 },
@@ -1048,27 +1189,20 @@ function updateUI() {
   }
 }
 
-function addTestMedals(amt) {
-  playSe('click');
-  gachaMedals = Math.min(99, gachaMedals + amt);
-  saveAllData();
-  setMessage(`✨ メダルを ${amt}枚 追加しました！(所持: ${gachaMedals}枚)`);
-}
-
 /* ==========================================================================
    カプセルカラー & ランダム抽選ロジック
 ========================================================================== */
 function randomReward() {
   const rnd = Math.random() * 100;
 
-  // ガチャ限定称号（合計5.0%）
-  if (rnd < 2.0) {
-    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[1] }; // 星屑のガチャマスター (2.0%)
-  } else if (rnd < 5.0) {
-    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[0] }; // 幸運のメダリスト (3.0%)
+  // ガチャ限定称号（合計1.0%）
+  if (rnd < 0.4) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[1] }; // 星屑のガチャマスター (0.4%)
+  } else if (rnd < 1.0) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[0] }; // 幸運のメダリスト (0.6%)
   }
 
-  // ゴールド（95.0%）
+  // ゴールド（99.0%）
   let totalW = GOLD_REWARDS.reduce((sum, r) => sum + r.weight, 0);
   let n = Math.random() * totalW;
   for (const r of GOLD_REWARDS) {
@@ -1083,17 +1217,17 @@ function getCapsuleGradient(reward) {
     return "linear-gradient(135deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899)";
   }
   const palettes = [
-    "linear-gradient(135deg, #7e22ce 49%, #ffffff 50%)",
-    "linear-gradient(135deg, #15803d 49%, #ffffff 50%)",
-    "linear-gradient(135deg, #ea580c 49%, #ffffff 50%)",
-    "linear-gradient(135deg, #dc2626 49%, #ffffff 50%)",
-    "linear-gradient(135deg, #1d4ed8 49%, #ffffff 50%)"
+    "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%), linear-gradient(135deg, #9333ea 45%, #fbbf24 46%, #fbbf24 54%, #f3e8ff 55%)",
+    "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%), linear-gradient(135deg, #059669 45%, #fbbf24 46%, #fbbf24 54%, #d1fae5 55%)",
+    "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%), linear-gradient(135deg, #d97706 45%, #fef08a 46%, #fef08a 54%, #fef3c7 55%)",
+    "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%), linear-gradient(135deg, #e11d48 45%, #fbbf24 46%, #fbbf24 54%, #ffe4e6 55%)",
+    "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 0%, transparent 32%), linear-gradient(135deg, #2563eb 45%, #fbbf24 46%, #fbbf24 54%, #dbeafe 55%)"
   ];
   return palettes[Math.floor(Math.random() * palettes.length)];
 }
 
 /* ==========================================================================
-   ドーム内カプセル配置の初期化（参考画像準拠のツートンボール）
+   ドーム内カプセル配置の初期化
 ========================================================================== */
 function initDomeBalls() {
   const container = document.getElementById("domeBalls");
@@ -1106,7 +1240,6 @@ function initDomeBalls() {
     const styleClass = ballClasses[i % ballClasses.length];
     ball.className = `dome-ball ${styleClass}`;
 
-    // 参考画像のように下部に密集して重なる配置
     const col = i % 4;
     const row = Math.floor(i / 4);
     const left = 14 + col * 42 + (Math.random() * 10 - 5);
@@ -1117,7 +1250,6 @@ function initDomeBalls() {
     ball.style.bottom = `${bottom}px`;
     ball.style.setProperty('--rot', `${rot}deg`);
 
-    // マシン振動時の跳ね乱数
     ball.style.setProperty('--dx', `${(Math.random() - 0.5) * 14}px`);
     ball.style.setProperty('--dy', `${-8 - Math.random() * 16}px`);
     ball.style.setProperty('--dr', `${(Math.random() - 0.5) * 45}deg`);
@@ -1195,8 +1327,8 @@ async function startGacha(times) {
 
     const isWin = rew.type === "title";
 
-    setMessage(`ガチャマシン起動中… (${step + 1}/${times})`);
-    setStatus("カプセルを排出中…");
+    setMessage(`魔導ガチャ起動中… (${step + 1}/${times})`);
+    setStatus("魔法カプセルを召喚中…");
 
     // 確定演出
     if (isWin) {
