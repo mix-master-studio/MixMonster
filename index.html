@@ -1,384 +1,395 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ドキドキ！カプセルガチャ</title>
+<title>ファンタジー モンスターガチャ</title>
 <style>
-  :root {
-    --bg: #121520;
-    --panel: #1e2336;
-    --text: #f0f4ff;
-    --accent: #ff477e;
-    --gold: #ffd166;
-    --silver: #a8dadc;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body {
-    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-    background: radial-gradient(circle at top, #1f2640, var(--bg));
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 20px 12px 60px;
-  }
-  h1 {
-    font-size: 1.6rem;
-    margin-bottom: 16px;
-    text-shadow: 0 2px 10px rgba(255, 71, 126, 0.5);
-    letter-spacing: 0.05em;
-  }
-
-  /* ガチャマシン本体 */
-  .machine {
-    width: 300px;
-    background: linear-gradient(180deg, #ff5c8a 0%, #d90429 100%);
-    border-radius: 24px 24px 16px 16px;
-    padding: 16px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.6), inset 0 4px 8px rgba(255,255,255,0.3);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-  }
-  .dome {
-    width: 260px;
-    height: 180px;
-    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), rgba(200,230,255,0.15) 60%, rgba(0,0,0,0.2));
-    border: 4px solid #fff;
-    border-radius: 130px 130px 20px 20px;
-    position: relative;
-    overflow: hidden;
-    box-shadow: inset 0 -10px 20px rgba(0,0,0,0.3);
-  }
-  .mini-cap {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    position: absolute;
-    border: 2px solid rgba(255,255,255,0.7);
-    box-shadow: inset -4px -4px 8px rgba(0,0,0,0.3);
-    transition: transform 0.2s;
-  }
-  .dome.stir .mini-cap {
-    animation: stir 0.15s infinite alternate ease-in-out;
-  }
-  @keyframes stir {
-    0% { transform: translate(0, 0) rotate(0deg); }
-    100% { transform: translate(var(--dx, 10px), var(--dy, -15px)) rotate(45deg); }
-  }
-
-  /* ハンドルと取り出し口 */
-  .lower-body {
-    width: 100%;
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    margin-top: 16px;
-    background: #b00020;
-    padding: 14px 10px;
-    border-radius: 14px;
-    box-shadow: inset 0 3px 8px rgba(0,0,0,0.4);
-  }
-  .handle-base {
-    width: 76px;
-    height: 76px;
-    background: #f8f9fa;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
-  }
-  .handle-bar {
-    width: 64px;
-    height: 16px;
-    background: linear-gradient(180deg, #ffd166, #f4a261);
-    border-radius: 8px;
-    border: 2px solid #fff;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-  }
-  .handle-bar.spin {
-    animation: spinHandle 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  @keyframes spinHandle {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-
-  .exit-slot {
-    width: 96px;
-    height: 76px;
-    background: #1a1a2e;
-    border: 4px solid #e0e1dd;
-    border-radius: 12px;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    box-shadow: inset 0 8px 12px rgba(0,0,0,0.8);
-  }
-
-  /* 排出されるカプセル */
-  .dropped-capsule {
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    position: relative;
-    cursor: pointer;
-    box-shadow: 0 6px 14px rgba(0,0,0,0.6);
-    animation: dropBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  }
-  .dropped-capsule::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: rgba(255,255,255,0.8);
-    transform: translateY(-50%);
-  }
-  @keyframes dropBounce {
-    0% { transform: translateY(-80px) scale(0.7); opacity: 0; }
-    60% { transform: translateY(0) scale(1.05); opacity: 1; }
-    80% { transform: translateY(-12px) scale(0.95); }
-    100% { transform: translateY(-4px) scale(1); }
-  }
-
-  /* カプセルの色 */
-  .cap-N   { background: linear-gradient(180deg, #4cc9f0 50%, #f8f9fa 50%); }
-  .cap-R   { background: linear-gradient(180deg, #adb5bd 50%, #e9ecef 50%); box-shadow: 0 0 12px #adb5bd; }
-  .cap-SR  { background: linear-gradient(180deg, #ffd166 50%, #fff3b0 50%); box-shadow: 0 0 18px #ffd166; }
-  .cap-SSR {
-    background: linear-gradient(135deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93);
-    box-shadow: 0 0 24px #ffca3a;
-  }
-
-  /* 操作ボタン */
-  .controls {
-    display: flex;
-    gap: 12px;
-    margin-top: 20px;
-  }
-  button {
-    padding: 12px 22px;
-    font-size: 1rem;
-    font-weight: bold;
-    border: none;
-    border-radius: 30px;
-    cursor: pointer;
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    transition: transform 0.1s, opacity 0.2s;
-  }
-  button:active { transform: scale(0.95); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-single { background: linear-gradient(135deg, #3a86ff, #00509d); }
-  .btn-ten    { background: linear-gradient(135deg, #ff006e, #fb5607); }
-
-  /* 開封ステージ（オーバーレイ） */
-  .stage-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 12, 20, 0.92);
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-    padding: 20px;
-  }
-  .stage-overlay.active { display: flex; }
-
-  .big-capsule-wrap {
-    position: relative;
-    width: 140px;
-    height: 140px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-  }
-  .big-capsule {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    position: relative;
-    transition: transform 0.2s;
-  }
-  .big-capsule::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: 5px;
-    background: #fff;
-    transform: translateY(-50%);
-  }
-
-  /* 貯め・震え・光漏れ演出 */
-  .shake-charge {
-    animation: intenseShake 0.08s infinite alternate;
-  }
-  @keyframes intenseShake {
-    0% { transform: translate(-4px, -2px) rotate(-4deg) scale(1.04); }
-    100% { transform: translate(4px, 2px) rotate(4deg) scale(1.08); }
-  }
-  .light-leak {
-    position: absolute;
-    width: 160px;
-    height: 160px;
-    border-radius: 50%;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .leak-SR  { background: radial-gradient(circle, rgba(255,209,102,0.9), transparent 70%); opacity: 1; animation: pulse 0.4s infinite alternate; }
-  .leak-SSR { background: radial-gradient(circle, rgba(255,100,200,0.95), rgba(100,220,255,0.6), transparent 75%); opacity: 1; animation: pulse 0.25s infinite alternate; }
-  @keyframes pulse {
-    0% { transform: scale(0.9); }
-    100% { transform: scale(1.35); }
-  }
-
-  /* 昇格フラッシュ */
-  .flash-screen {
-    position: fixed;
-    inset: 0;
-    background: #fff;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 200;
-  }
-  .flash-anim { animation: flashOut 0.6s ease-out; }
-  @keyframes flashOut {
-    0% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-
-  .stage-msg {
-    margin-top: 24px;
-    font-size: 1.2rem;
-    font-weight: bold;
-    text-align: center;
-    min-height: 1.6em;
-  }
-
-  /* 結果表示エリア */
-  .result-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
-    max-width: 520px;
-    width: 100%;
-    margin-top: 16px;
-  }
-  .result-grid.single-mode {
-    grid-template-columns: 1fr;
-    max-width: 180px;
-  }
-  .card {
-    background: var(--panel);
-    border-radius: 12px;
-    padding: 10px 6px;
-    text-align: center;
-    border: 2px solid #3a425e;
-    position: relative;
-    transition: transform 0.2s;
-  }
-  .card.unopened {
-    cursor: pointer;
-    background: #272e47;
-  }
-  .card.unopened:hover { transform: translateY(-3px); }
-  .card-icon { font-size: 2rem; margin: 6px 0; }
-  .card-rarity { font-size: 0.75rem; font-weight: bold; }
-  .card-name { font-size: 0.75rem; margin-top: 4px; word-break: keep-all; }
-
-  .rarity-N   { border-color: #4cc9f0; }
-  .rarity-R   { border-color: #adb5bd; }
-  .rarity-SR  { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.5); }
-  .rarity-SSR {
-    border-color: #ff595e;
-    background: linear-gradient(145deg, #2b193d, #1e2336);
-    box-shadow: 0 0 16px rgba(255, 89, 94, 0.8);
-  }
-
-  .stage-actions {
-    margin-top: 20px;
-    display: flex;
-    gap: 12px;
-  }
-
-  /* 図鑑セクション */
-  .collection-box {
-    margin-top: 32px;
-    width: 100%;
-    max-width: 540px;
-    background: var(--panel);
-    border-radius: 16px;
-    padding: 16px;
-  }
-  .collection-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    font-size: 1rem;
-  }
-  .dex-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-  .dex-item {
-    background: #141826;
-    border-radius: 10px;
-    padding: 8px 4px;
-    text-align: center;
-    border: 1px solid #2b324a;
-    opacity: 0.35;
-  }
-  .dex-item.unlocked { opacity: 1; }
-  .dex-count { font-size: 0.7rem; color: #8d99ae; margin-top: 2px; }
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101426;color:#fff;
+ font-family:system-ui,sans-serif;
+ text-align:center;
+}
+header{
+ padding:22px 10px;
+ background:linear-gradient(135deg,#222b54,#633b86);
+ border-bottom:3px solid #e5bd61;
+}
+h1{margin:0;font-size:25px;color:#ffdf86}
+header p{margin:7px 0 0;font-size:12px;color:#ddd}
+.container{max-width:600px;margin:auto;padding:14px}
+.panel{
+ background:#1d2540;border:1px solid #414e77;
+ border-radius:14px;padding:15px;margin-bottom:14px;
+}
+.coins{font-size:23px;color:#ffdb69;font-weight:bold}
+button{
+ border:0;border-radius:10px;padding:13px 20px;
+ font-weight:bold;font-size:15px;cursor:pointer;
+ color:white;background:#5969b7;margin:5px;
+}
+button:active{transform:scale(.96)}
+.gold{background:linear-gradient(135deg,#d49b35,#f0c65d);color:#35230a}
+.green{background:#298a68}
+.red{background:#9d4052}
+button:disabled{opacity:.4;cursor:not-allowed}
+.gacha-area{
+ background:radial-gradient(circle,#51447d,#171c35 70%);
+ border:2px solid #a28bd9;
+ border-radius:16px;padding:20px 10px;
+ min-height:220px;
+}
+.gacha-icon{font-size:80px;margin:15px}
+.result{display:none}
+.monster{
+ background:#293451;border:1px solid #59698e;
+ border-radius:12px;padding:12px;margin:7px;
+ display:inline-block;width:135px;vertical-align:top;
+}
+.monster .emoji{font-size:43px}
+.monster .name{font-weight:bold;margin:5px 0}
+.rarity{font-size:12px;font-weight:bold}
+.N{color:#bbb}.R{color:#69d9a1}
+.SR{color:#69c5ff}.SSR{color:#d99aff}
+.UR{color:#ffdc61}
+.collection{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:7px;
+}
+.collection .monster{width:auto;margin:0}
+.tabs{display:flex;justify-content:center;flex-wrap:wrap}
+.tabs button{font-size:13px;padding:10px}
+.hidden{display:none}
+#message{color:#ffdf86;min-height:25px}
+#resultArea{display:flex;flex-wrap:wrap;justify-content:center}
+footer{font-size:11px;color:#8892ad;padding:20px}
+@keyframes glow{
+ 0%{transform:scale(.8);opacity:.3}
+ 50%{transform:scale(1.15);opacity:1}
+ 100%{transform:scale(1);opacity:1}
+}
+.animate{animation:glow .5s ease}
 </style>
 </head>
 <body>
 
-  <h1>🎰 ドキドキ！カプセルガチャ</h1>
+<header>
+<h1>⚔ FANTASY MONSTER GACHA ⚔</h1>
+<p>伝説のモンスターを召喚しよう！</p>
+</header>
 
-  <!-- ガチャマシン -->
-  <div class="machine">
-    <div class="dome" id="dome"></div>
-    <div class="lower-body">
-      <div class="handle-base">
-        <div class="handle-bar" id="handle"></div>
-      </div>
-      <div class="exit-slot" id="exitSlot"></div>
-    </div>
-  </div>
+<div class="container">
 
-  <div class="controls">
-    <button class="btn-single" id="btnSingle" onclick="startGacha(1)">単発ガチャ</button>
-    <button class="btn-ten" id="btnTen" onclick="startGacha(10)">10連ガチャ</button>
-  </div>
+<div class="panel">
+<div>所持コイン</div>
+<div class="coins">🪙 <span id="coins">1000</span></div>
+<button class="green" onclick="earnCoins()">🪙 コインを獲得 +500</button>
+</div>
 
-  <!-- 図鑑 -->
-  <div class="collection-box">
-    <div class="collection-header">
-      <span>📖 コレクション図鑑</span>
-      <span id="dexProgress">0 / 12</span>
-    </div>
-    <div class="dex-grid" id="dexGrid"></div>
-  </div>
+<div class="panel">
+<h3>✨ モンスター召喚</h3>
+<div class="gacha-area">
+<div class="gacha-icon" id="gachaIcon">🔮</div>
+<div id="gachaText">魔法の水晶に祈りを捧げよう</div>
+<div class="result" id="result">
+<div id="resultArea"></div>
+</div>
+</div>
+<p id="message"></p>
+<button class="gold" onclick="draw(1)">1回召喚 100🪙</button>
+<button class="gold" onclick="draw(10)">10連召喚 1000🪙</button>
+</div>
 
-  <!-- 開封演出ステージ -->
-  <div class="stage-overlay" id="stage">
-    <div class="big-capsule-wrap" id="bigCapWrap" onclick="advanceReveal()">
-      <div class="light-leak" id="lightLeak"></div>
-      <div class="big-capsule cap-N" id="bigCap"></div>
-    </div>
+<div class="panel">
+<div class="tabs">
+<button onclick="showPage('home')">🏠 ガチャ</button>
+<button onclick="showPage('collection')">📖 図鑑</button>
+<button onclick="showPage('owned')">🎒 所持モンスター</button>
+<button onclick="showPage('rates')">📊 確率</button>
+</div>
+</div>
+
+<div id="collectionPage" class="panel hidden">
+<h3>📖 モンスター図鑑</h3>
+<p id="collectionCount"></p>
+<div id="collectionArea" class="collection"></div>
+</div>
+
+<div id="ownedPage" class="panel hidden">
+<h3>🎒 所持モンスター</h3>
+<p id="ownedCount"></p>
+<div id="ownedArea" class="collection"></div>
+</div>
+
+<div id="ratesPage" class="panel hidden">
+<h3>📊 ガチャ提供割合</h3>
+<p class="N">N：50%</p>
+<p class="R">R：30%</p>
+<p class="SR">SR：13%</p>
+<p class="SSR">SSR：6%</p>
+<p class="UR">UR：1%</p>
+<hr>
+<p>1回：100コイン</p>
+<p>10連：1000コイン</p>
+</div>
+
+<footer>
+FANTASY MONSTER GACHA<br>
+あなたの冒険がここから始まる。
+</footer>
+
+</div>
+
+<script>
+const monsters = [
+ {id:1,name:"スライム",emoji:"🟢",rarity:"N",power:10},
+ {id:2,name:"ゴブリン",emoji:"👺",rarity:"N",power:12},
+ {id:3,name:"コウモリ",emoji:"🦇",rarity:"N",power:9},
+ {id:4,name:"マンドラゴラ",emoji:"🌱",rarity:"N",power:11},
+ {id:5,name:"キノコ妖精",emoji:"🍄",rarity:"N",power:10},
+ {id:6,name:"小さな狼",emoji:"🐺",rarity:"N",power:14},
+ {id:7,name:"砂の精霊",emoji:"🏜️",rarity:"N",power:13},
+ {id:8,name:"骸骨兵",emoji:"💀",rarity:"N",power:15},
+ {id:9,name:"ファイアスライム",emoji:"🔥",rarity:"N",power:16},
+ {id:10,name:"ミニドラゴン",emoji:"🐲",rarity:"R",power:30},
+ {id:11,name:"ユニコーン",emoji:"🦄",rarity:"R",power:35},
+ {id:12,name:"オーク戦士",emoji:"🛡️",rarity:"R",power:32},
+ {id:13,name:"水の精霊",emoji:"💧",rarity:"R",power:33},
+ {id:14,name:"雷鳥",emoji:"🦅",rarity:"R",power:38},
+ {id:15,name:"ゴーレム",emoji:"🗿",rarity:"R",power:40},
+ {id:16,name:"フェアリー",emoji:"🧚",rarity:"R",power:31},
+ {id:17,name:"ケルベロス",emoji:"🐕",rarity:"SR",power:65},
+ {id:18,name:"ペガサス",emoji:"🐎",rarity:"SR",power:70},
+ {id:19,name:"リヴァイアサン",emoji:"🐋",rarity:"SR",power:75},
+ {id:20,name:"フェニックス",emoji:"🦚",rarity:"SR",power:80},
+ {id:21,name:"ダークナイト",emoji:"⚔️",rarity:"SR",power:78},
+ {id:22,name:"エンジェル",emoji:"👼",rarity:"SR",power:82},
+ {id:23,name:"古代ドラゴン",emoji:"🐉",rarity:"SSR",power:150},
+ {id:24,name:"天空の王",emoji:"🦁",rarity:"SSR",power:160},
+ {id:25,name:"氷結の女王",emoji:"❄️",rarity:"SSR",power:155},
+ {id:26,name:"魔王",emoji:"😈",rarity:"SSR",power:180},
+ {id:27,name:"神獣バハムート",emoji:"🐲",rarity:"UR",power:350},
+ {id:28,name:"創造神ルシア",emoji:"🌟",rarity:"UR",power:400},
+ {id:29,name:"終焉の竜",emoji:"🌌",rarity:"UR",power:450},
+ {id:30,name:"時空の神",emoji:"⏳",rarity:"UR",power:500}
+];
+
+const rates = [
+ {rarity:"N",weight:50},
+ {rarity:"R",weight:30},
+ {rarity:"SR",weight:13},
+ {rarity:"SSR",weight:6},
+ {rarity:"UR",weight:1}
+];
+
+let coins = Number(localStorage.getItem("fantasyCoins"));
+if(!Number.isFinite(coins)||coins<0)coins=1000;
+
+let owned = {};
+let discovered = {};
+
+try{
+ owned=JSON.parse(localStorage.getItem("fantasyOwned"))||{};
+ discovered=JSON.parse(localStorage.getItem("fantasyDiscovered"))||{};
+}catch(e){
+ owned={};
+ discovered={};
+}
+
+let busy=false;
+
+function save(){
+ localStorage.setItem("fantasyCoins",coins);
+ localStorage.setItem("fantasyOwned",JSON.stringify(owned));
+ localStorage.setItem("fantasyDiscovered",JSON.stringify(discovered));
+ update();
+}
+
+function update(){
+ document.getElementById("coins").textContent=coins.toLocaleString();
+}
+
+function earnCoins(){
+ coins+=500;
+ save();
+ document.getElementById("message").textContent="✨ 500コイン獲得！";
+}
+
+function randomMonster(){
+ const r=Math.random()*100;
+ let rarity="N";
+ let total=0;
+ for(const item of rates){
+  total+=item.weight;
+  if(r<total){
+   rarity=item.rarity;
+   break;
+  }
+ }
+ const pool=monsters.filter(m=>m.rarity===rarity);
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function draw(count){
+ if(busy)return;
+
+ const cost=count*100;
+ if(coins<cost){
+  document.getElementById("message").textContent="コインが足りません！";
+  return;
+ }
+
+ coins-=cost;
+ busy=true;
+ update();
+
+ document.getElementById("result").style.display="none";
+ document.getElementById("gachaIcon").textContent="✨";
+ document.getElementById("gachaText").textContent="魔法の力が集まっている...";
+ document.getElementById("message").textContent="召喚中...";
+
+ setTimeout(()=>{
+  const results=[];
+  for(let i=0;i<count;i++){
+   const m=randomMonster();
+   results.push(m);
+   owned[m.id]=(owned[m.id]||0)+1;
+   discovered[m.id]=true;
+  }
+
+  save();
+  showResults(results);
+  busy=false;
+ },900);
+}
+
+function showResults(results){
+ const area=document.getElementById("resultArea");
+ area.innerHTML="";
+
+ let best="N";
+ const rank={N:1,R:2,SR:3,SSR:4,UR:5};
+
+ results.forEach(m=>{
+  if(rank[m.rarity]>rank[best])best=m.rarity;
+
+  const card=document.createElement("div");
+  card.className="monster animate";
+  card.innerHTML=`
+   <div class="emoji">${m.emoji}</div>
+   <div class="name">${m.name}</div>
+   <div class="rarity ${m.rarity}">${m.rarity}</div>
+   <div>戦闘力 ${m.power}</div>
+  `;
+  area.appendChild(card);
+ });
+
+ const icon={
+  N:"🔮",R:"✨",SR:"💎",SSR:"🌈",UR:"👑"
+ };
+
+ document.getElementById("gachaIcon").textContent=icon[best];
+ document.getElementById("gachaText").textContent=
+  best==="UR"?"👑 伝説の召喚！！":
+  best==="SSR"?"🌈 超レアモンスター！！":
+  "召喚成功！";
+
+ document.getElementById("result").style.display="block";
+ document.getElementById("message").textContent=
+  results.length+"体のモンスターを召喚しました！";
+}
+
+function showPage(page){
+ document.getElementById("collectionPage").classList.add("hidden");
+ document.getElementById("ownedPage").classList.add("hidden");
+ document.getElementById("ratesPage").classList.add("hidden");
+
+ if(page==="collection"){
+  document.getElementById("collectionPage").classList.remove("hidden");
+  renderCollection();
+ }
+ if(page==="owned"){
+  document.getElementById("ownedPage").classList.remove("hidden");
+  renderOwned();
+ }
+ if(page==="rates"){
+  document.getElementById("ratesPage").classList.remove("hidden");
+ }
+ if(page==="home"){
+  document.getElementById("result").style.display="none";
+  document.getElementById("gachaIcon").textContent="🔮";
+  document.getElementById("gachaText").textContent="魔法の水晶に祈りを捧げよう";
+ }
+}
+
+function createCard(m,showCount){
+ const count=owned[m.id]||0;
+ const card=document.createElement("div");
+ card.className="monster";
+
+ if(showCount){
+  card.innerHTML=`
+   <div class="emoji">${m.emoji}</div>
+   <div class="name">${m.name}</div>
+   <div class="rarity ${m.rarity}">${m.rarity}</div>
+   <div>戦闘力 ${m.power}</div>
+   <div>所持数 ${count}</div>
+  `;
+ }else{
+  card.innerHTML=`
+   <div class="emoji">${m.emoji}</div>
+   <div class="name">${m.name}</div>
+   <div class="rarity ${m.rarity}">${m.rarity}</div>
+   <div>戦闘力 ${m.power}</div>
+  `;
+ }
+ return card;
+}
+
+function renderCollection(){
+ const area=document.getElementById("collectionArea");
+ area.innerHTML="";
+
+ let count=0;
+ monsters.forEach(m=>{
+  if(discovered[m.id]){
+   area.appendChild(createCard(m,false));
+   count++;
+  }else{
+   const card=document.createElement("div");
+   card.className="monster";
+   card.innerHTML=`
+    <div class="emoji">❓</div>
+    <div class="name">？？？</div>
+    <div class="rarity">未発見</div>
+   `;
+   area.appendChild(card);
+  }
+ });
+
+ document.getElementById("collectionCount").textContent=
+  "発見 "+count+" / "+monsters.length+" 種類";
+}
+
+function renderOwned(){
+ const area=document.getElementById("ownedArea");
+ area.innerHTML="";
+ let total=0;
+
+ monsters.forEach(m=>{
+  const count=owned[m.id]||0;
+  if(count>0){
+   total+=count;
+   area.appendChild(createCard(m,true));
+  }
+ });
+
+ document.getElementById("ownedCount").textContent=
+  "所持モンスター合計："+total+"体";
+}
+
+update();
+</script>
+</body>
+</html>
