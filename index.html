@@ -56,11 +56,10 @@ button{font-family:inherit;cursor:pointer}
  min-height:480px;
  overflow:hidden;
  border:6px solid #d7b84e;
- background:
- radial-gradient(ellipse at 50% 42%,#344d85 0%,#182444 45%,#0b1025 100%);
+ background:radial-gradient(ellipse at 50% 42%,#344d85 0%,#182444 45%,#0b1025 100%);
 }
 
-/* 魔法の背景 */
+/* 魔法背景 */
 
 .magic-glow{
  position:absolute;
@@ -70,10 +69,7 @@ button{font-family:inherit;cursor:pointer}
  height:360px;
  transform:translateX(-50%);
  border-radius:50%;
- background:radial-gradient(circle,
- rgba(91,146,255,.35) 0%,
- rgba(109,75,200,.18) 40%,
- transparent 72%);
+ background:radial-gradient(circle,rgba(91,146,255,.35),rgba(109,75,200,.18) 40%,transparent 72%);
 }
 
 .magic-circle{
@@ -85,9 +81,7 @@ button{font-family:inherit;cursor:pointer}
  transform:translateX(-50%);
  border:2px solid rgba(116,179,255,.45);
  border-radius:50%;
- box-shadow:
- 0 0 15px #4987ff,
- inset 0 0 25px rgba(100,150,255,.3);
+ box-shadow:0 0 15px #4987ff,inset 0 0 25px rgba(100,150,255,.3);
 }
 
 .magic-circle:before{
@@ -185,11 +179,7 @@ button{font-family:inherit;cursor:pointer}
  height:220px;
  background:linear-gradient(135deg,#416a9b,#182d59,#5c75a7);
  border:10px solid #d5ad42;
- box-shadow:
- inset 0 0 0 6px #725027,
- inset 0 0 30px #8ccfff,
- 0 0 20px #69aaff,
- 5px 5px #080e20;
+ box-shadow:inset 0 0 0 6px #725027,inset 0 0 30px #8ccfff,0 0 20px #69aaff,5px 5px #080e20;
  overflow:hidden;
 }
 
@@ -219,9 +209,7 @@ button{font-family:inherit;cursor:pointer}
  height:60px;
  border-radius:50%;
  border:7px solid white;
- background:linear-gradient(
-  to bottom,#ff7777 0 45%,white 46% 53%,#3769d4 54%
- );
+ background:linear-gradient(to bottom,#ff7777 0 45%,white 46% 53%,#3769d4 54%);
  box-shadow:3px 4px #273d65,0 0 8px #fff;
 }
 
@@ -237,7 +225,7 @@ button{font-family:inherit;cursor:pointer}
  background:linear-gradient(to bottom,#e5a2ff 0 45%,white 46% 53%,#9048c8 54%);
 }
 
-/* 本体 */
+/* マシン本体 */
 
 .machine-body{
  position:absolute;
@@ -247,10 +235,7 @@ button{font-family:inherit;cursor:pointer}
  height:135px;
  background:linear-gradient(135deg,#ed3938,#9e171f);
  border:9px solid #e0b74f;
- box-shadow:
- inset 0 -15px #801d29,
- 0 0 15px #ff9c48,
- 5px 5px #080e20;
+ box-shadow:inset 0 -15px #801d29,0 0 15px #ff9c48,5px 5px #080e20;
 }
 
 .machine-body:before,
@@ -310,7 +295,7 @@ button{font-family:inherit;cursor:pointer}
  to{transform:rotate(360deg)}
 }
 
-/* カプセル */
+/* 排出カプセル */
 
 #capsule{
  position:absolute;
@@ -329,6 +314,8 @@ button{font-family:inherit;cursor:pointer}
  height:60px;
 }
 
+/* カプセル転がり */
+
 #capsule.roll{
  animation:roll 1.2s ease-out forwards;
 }
@@ -338,6 +325,48 @@ button{font-family:inherit;cursor:pointer}
  35%{opacity:1;transform:translate(20px,35px) rotate(200deg)}
  70%{transform:translate(-35px,90px) rotate(500deg)}
  100%{opacity:1;transform:translate(-10px,145px) rotate(720deg)}
+}
+
+/* 当たりカプセルの発光 */
+
+#capsule.capsule-win .ball{
+ background:linear-gradient(
+  135deg,
+  #ff2222,
+  #ffe66b,
+  #62ff9b,
+  #53caff,
+  #bd65ff,
+  #ff70ce
+ ) !important;
+
+ border:7px solid white;
+
+ box-shadow:
+ 0 0 10px white,
+ 0 0 20px #ffe66b,
+ 0 0 35px #bd65ff,
+ 0 0 55px #53caff,
+ 0 0 75px #ffffff;
+
+ animation:capsuleGlow .5s infinite alternate;
+}
+
+@keyframes capsuleGlow{
+ from{
+  filter:brightness(1);
+  transform:scale(1);
+ }
+ to{
+  filter:brightness(1.8);
+  transform:scale(1.12);
+ }
+}
+
+/* 当たり演出 */
+
+#capsule.capsule-win.roll{
+ animation:roll 1.2s ease-out forwards;
 }
 
 /* 獲得報酬 */
@@ -374,7 +403,7 @@ button{font-family:inherit;cursor:pointer}
 
 .reward-card.title{
  border-color:#dca5ff;
- box-shadow:0 0 15px #b96bff;
+ box-shadow:0 0 15px #b96bff,0 0 25px #fff;
 }
 
 .reward-icon{
@@ -416,7 +445,7 @@ button{font-family:inherit;cursor:pointer}
  pointer-events:none;
 }
 
-/* 下部 */
+/* 操作欄 */
 
 .control{
  background:#203057;
@@ -466,17 +495,33 @@ button{font-family:inherit;cursor:pointer}
  text-align:center;
 }
 
+/* スマホ */
+
 @media(max-width:390px){
+
  #game{padding:8px}
- .scene{height:510px;min-height:450px}
- .machine{transform:translateX(-50%) scale(.88);transform-origin:top center}
- .machine.shake{animation:shakeSmall .12s infinite}
+
+ .scene{
+  height:510px;
+  min-height:450px;
+ }
+
+ .machine{
+  transform:translateX(-50%) scale(.88);
+  transform-origin:top center;
+ }
+
+ .machine.shake{
+  animation:shakeSmall .12s infinite;
+ }
+
  @keyframes shakeSmall{
   0%,100%{transform:translateX(-50%) scale(.88) translateX(0)}
   25%{transform:translateX(-50%) scale(.88) translateX(-3px)}
   50%{transform:translateX(-50%) scale(.88) translateX(3px)}
   75%{transform:translateX(-50%) scale(.88) translateX(-2px)}
  }
+
  .instruction{font-size:16px}
  .gacha-button{font-size:16px;min-height:90px}
  .info-text{font-size:17px}
@@ -580,14 +625,24 @@ button{font-family:inherit;cursor:pointer}
 <script>
 
 /* =====================
-   報酬データ
+   保存データ
 ===================== */
 
 let gold=Number(localStorage.getItem("gachaGold"))||0;
 
-let obtainedTitles=JSON.parse(
- localStorage.getItem("gachaTitles")||"{}"
-);
+let obtainedTitles={};
+
+try{
+ obtainedTitles=JSON.parse(
+  localStorage.getItem("gachaTitles")||"{}"
+ );
+
+ if(!obtainedTitles||typeof obtainedTitles!=="object"){
+  obtainedTitles={};
+ }
+}catch(e){
+ obtainedTitles={};
+}
 
 let busy=false;
 
@@ -627,7 +682,7 @@ const goldRewards=[
 
 function randomReward(){
 
- // 称号10%、ゴールド90%
+ // 称号10%
  if(Math.random()<0.10){
 
   const title=titles[
@@ -640,7 +695,7 @@ function randomReward(){
   };
  }
 
- // ゴールド抽選
+ // ゴールド90%
  let total=goldRewards.reduce(
   (sum,x)=>sum+x.weight,0
  );
@@ -668,12 +723,22 @@ function randomReward(){
 
 function capsuleColor(reward){
 
- if(reward.type==="gold"){
-  return "linear-gradient(#ffe77c 0 45%,white 46% 53%,#d99c23 54%)";
+ // 称号は虹色
+ if(reward.type==="title"){
+  return "linear-gradient(135deg,#ff2222,#ffe66b,#62ff9b,#53caff,#bd65ff,#ff70ce)";
  }
 
- // 称号は虹色
- return "linear-gradient(#ff7777 0 20%,#ffe879 20% 40%,#8affb2 40% 60%,#8bdcff 60% 80%,#d99aff 80%)";
+ // ゴールドは毎回ランダムな6色
+ const colors=[
+  "linear-gradient(to bottom,#ff7777 0 45%,white 46% 53%,#3769d4 54%)",
+  "linear-gradient(to bottom,#73d9ff 0 45%,white 46% 53%,#2374d5 54%)",
+  "linear-gradient(to bottom,#ffe77c 0 45%,white 46% 53%,#d99c23 54%)",
+  "linear-gradient(to bottom,#e5a2ff 0 45%,white 46% 53%,#9048c8 54%)",
+  "linear-gradient(to bottom,#80efad 0 45%,white 46% 53%,#269b65 54%)",
+  "linear-gradient(to bottom,#ffad65 0 45%,white 46% 53%,#d64b32 54%)"
+ ];
+
+ return colors[Math.floor(Math.random()*colors.length)];
 }
 
 /* =====================
@@ -767,77 +832,104 @@ async function draw(count){
  let goldCount=0;
  let totalGold=0;
 
- for(let i=0;i<count;i++){
+ try{
 
-  const reward=randomReward();
+  for(let i=0;i<count;i++){
 
-  document.getElementById("message").textContent=
-   "ガチャマシンが動き出した！";
-
-  document.getElementById("status").textContent=
-   "ゴトゴトゴト...";
-
-  // ハンドル回転
-  machine.classList.add("shake");
-
-  handle.classList.remove("turn");
-  void handle.offsetWidth;
-  handle.classList.add("turn");
-
-  await wait(650);
-
-  machine.classList.remove("shake");
-
-  // カプセル排出
-  capsuleBall.style.background=capsuleColor(reward);
-
-  capsule.classList.remove("roll");
-  capsule.style.opacity="0";
-  void capsule.offsetWidth;
-  capsule.classList.add("roll");
-
-  document.getElementById("message").textContent=
-   "ゴトン！！カプセルが出てきた！";
-
-  await wait(1250);
-
-  capsule.classList.remove("roll");
-  capsule.style.opacity="0";
-
-  // 開封演出
-  if(reward.type==="title"){
+   const reward=randomReward();
 
    document.getElementById("message").textContent=
-    "🌈 大当たり！！称号獲得！！";
+    "ガチャマシンが動き出した！";
 
-   titleCount++;
+   document.getElementById("status").textContent=
+    "ゴトゴトゴト...";
 
-  }else{
+   // ハンドル回転・マシン振動
+   machine.classList.add("shake");
+
+   handle.classList.remove("turn");
+   void handle.offsetWidth;
+   handle.classList.add("turn");
+
+   await wait(650);
+
+   machine.classList.remove("shake");
+
+   // カプセル排出準備
+   capsule.classList.remove("roll","capsule-win");
+
+   capsuleBall.style.background=capsuleColor(reward);
+
+   // 称号の当たりカプセルは発光
+   if(reward.type==="title"){
+    capsule.classList.add("capsule-win");
+   }
+
+   capsule.style.opacity="0";
+
+   void capsule.offsetWidth;
+
+   capsule.classList.add("roll");
 
    document.getElementById("message").textContent=
-    "🪙 ゴールドを獲得！！";
+    reward.type==="title"
+    ?"✨ 輝くカプセルが出現！！"
+    :"ゴトン！！カプセルが出てきた！";
 
-   goldCount++;
-   totalGold+=reward.amount;
+   await wait(1250);
+
+   capsule.classList.remove("roll");
+   capsule.style.opacity="0";
+
+   // 開封演出
+   if(reward.type==="title"){
+
+    document.getElementById("message").textContent=
+     "🌈 大当たり！！称号獲得！！";
+
+    titleCount++;
+
+   }else{
+
+    document.getElementById("message").textContent=
+     "🪙 ゴールドを獲得！！";
+
+    goldCount++;
+    totalGold+=reward.amount;
+   }
+
+   await wait(450);
+
+   // 報酬表示
+   showReward(reward);
+
+   document.getElementById("status").textContent=
+    "報酬を獲得しました！";
+
+   await wait(650);
   }
 
-  await wait(450);
-
-  showReward(reward);
+  document.getElementById("message").textContent=
+   "ガチャ終了！！";
 
   document.getElementById("status").textContent=
-   "報酬を獲得しました！";
+   "称号 "+titleCount+"個 / ゴールド "+totalGold.toLocaleString()+" G 獲得！";
 
-  await wait(650);
+ }catch(error){
+
+  console.error(error);
+
+  document.getElementById("message").textContent=
+   "ガチャ演出でエラーが発生しました";
+
+ }finally{
+
+  machine.classList.remove("shake");
+  capsule.classList.remove("roll","capsule-win");
+  capsule.style.opacity="0";
+
+  setBusy(false);
  }
-
- document.getElementById("message").textContent=
-  "ガチャ終了！！";
-
- document.getElementById("status").textContent=
-  "称号 "+titleCount+"個 / ゴールド "+totalGold.toLocaleString()+" G 獲得！";
-
- setBusy(false);
 }
 
 </script>
