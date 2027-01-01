@@ -29,7 +29,7 @@ button {
 
 #game {
   width: 100%;
-  max-width: 540px;
+  max-width: 520px;
   min-height: 100vh;
   margin: auto;
   padding: 10px 12px 20px;
@@ -40,7 +40,7 @@ button {
   box-shadow: 0 0 35px rgba(0,0,0,0.8);
 }
 
-/* ===== ヘッダー＆メダル表示 ===== */
+/* ===== ヘッダー＆メダル情報 ===== */
 .header-bar {
   display: flex;
   align-items: center;
@@ -66,8 +66,9 @@ button {
   border-radius: 50%;
   background: conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
   border: 2px solid #ffffff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
   animation: medalRotate 4s linear infinite;
+  flex-shrink: 0;
 }
 
 @keyframes medalRotate {
@@ -105,14 +106,14 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: transform 0.1s, filter 0.1s;
+  transition: transform 0.1s;
 }
 .mini-btn:active { transform: translateY(1px); }
 
 /* ===== ガチャステージ ===== */
 .scene {
   position: relative;
-  height: 480px;
+  height: 490px;
   overflow: hidden;
   border-radius: 18px;
   border: 3px solid #d7b84e;
@@ -120,10 +121,9 @@ button {
   box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
-/* 魔法陣 & スパーク背景 */
 .magic-circle-wrap {
   position: absolute;
-  top: 30px;
+  top: 35px;
   left: 50%;
   width: 320px;
   height: 320px;
@@ -186,14 +186,14 @@ button {
   opacity: 0.6;
 }
 
-/* ===== ガチャマシン本体 ===== */
+/* ===== ガチャマシン（イラスト準拠） ===== */
 .machine {
   position: absolute;
   z-index: 3;
-  top: 55px;
+  top: 48px;
   left: 50%;
   width: 250px;
-  height: 350px;
+  height: 380px;
   transform: translateX(-50%);
   transition: transform 0.15s;
 }
@@ -207,53 +207,58 @@ button {
   100% { transform: translateX(-50%) translate(3px, -1px) rotate(0.5deg); }
 }
 
-.machine-title {
+/* 赤い屋根／トップカバー */
+.machine-roof {
   position: absolute;
   top: 0;
-  left: 15px;
-  width: 220px;
-  height: 48px;
-  background: linear-gradient(135deg, #b91c1c, #ef4444 50%, #991b1b);
-  border: 5px solid #fde047;
-  border-radius: 12px;
-  color: #fef08a;
-  font-size: 20px;
-  font-weight: 900;
-  text-align: center;
-  line-height: 40px;
-  z-index: 5;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.4), inset 0 2px 6px rgba(255,255,255,0.4);
-  letter-spacing: 2px;
+  left: 20px;
+  width: 210px;
+  height: 36px;
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 50%, #991b1b 100%);
+  border: 4px solid #1e293b;
+  border-radius: 10px 10px 4px 4px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 2px 2px rgba(255,255,255,0.4);
+}
+.machine-roof:before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  right: 12px;
+  height: 8px;
+  background: #dc2626;
+  border: 4px solid #1e293b;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
 }
 
-/* ガラスカプセルドーム */
+/* ガラスケース */
 .glass {
   position: absolute;
-  top: 38px;
-  left: 10px;
-  width: 230px;
-  height: 180px;
-  background: radial-gradient(circle at 40% 30%, rgba(125, 211, 252, 0.35) 0%, rgba(30, 58, 138, 0.6) 70%, rgba(15, 23, 42, 0.85) 100%);
-  border: 8px solid #f59e0b;
-  border-radius: 36px 36px 14px 14px;
-  box-shadow: inset 0 0 25px rgba(56, 189, 248, 0.5), 0 10px 24px rgba(0, 0, 0, 0.6);
+  top: 32px;
+  left: 28px;
+  width: 194px;
+  height: 195px;
+  background: radial-gradient(circle at 45% 30%, rgba(186, 230, 253, 0.45) 0%, rgba(56, 189, 248, 0.25) 55%, rgba(15, 23, 42, 0.75) 100%);
+  border: 4px solid #1e293b;
+  border-top: none;
+  box-shadow: inset 0 0 20px rgba(56, 189, 248, 0.35);
   overflow: hidden;
 }
 
 .glass-reflection {
   position: absolute;
-  top: 8px;
-  left: 14px;
-  width: 14px;
-  height: 110px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.7), transparent);
+  top: 6px;
+  left: 10px;
+  width: 10px;
+  height: 130px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.65), transparent);
   border-radius: 999px;
-  transform: rotate(-10deg);
+  transform: rotate(-8deg);
   pointer-events: none;
 }
 
-/* ガラス内部のカプセル群 */
+/* ガラス内のツートンカプセル群 */
 .dome-balls {
   position: absolute;
   inset: 0;
@@ -261,19 +266,20 @@ button {
 
 .dome-ball {
   position: absolute;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 4px solid #ffffff;
-  box-shadow: inset 0 -3px 6px rgba(0,0,0,0.35), 0 3px 6px rgba(0,0,0,0.4);
+  border: 3.5px solid #1e293b;
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,0.35), 0 2px 5px rgba(0,0,0,0.4);
 }
-.dome-ball.b-red    { background: linear-gradient(180deg, #f87171 48%, #ffffff 49% 52%, #ef4444 53%); }
-.dome-ball.b-blue   { background: linear-gradient(180deg, #38bdf8 48%, #ffffff 49% 52%, #0284c7 53%); }
-.dome-ball.b-gold   { background: linear-gradient(180deg, #fde047 48%, #ffffff 49% 52%, #d97706 53%); }
-.dome-ball.b-purple { background: linear-gradient(180deg, #c084fc 48%, #ffffff 49% 52%, #7e22ce 53%); }
-.dome-ball.b-green  { background: linear-gradient(180deg, #4ade80 48%, #ffffff 49% 52%, #15803d 53%); }
 
-/* マシン動作時のカプセルジャンプ */
+/* イラスト準拠のツートンカラー */
+.dome-ball.b-purple { background: linear-gradient(var(--rot, 135deg), #7e22ce 49%, #ffffff 50%); }
+.dome-ball.b-green  { background: linear-gradient(var(--rot, 135deg), #15803d 49%, #ffffff 50%); }
+.dome-ball.b-orange { background: linear-gradient(var(--rot, 135deg), #ea580c 49%, #ffffff 50%); }
+.dome-ball.b-red    { background: linear-gradient(var(--rot, 135deg), #dc2626 49%, #ffffff 50%); }
+.dome-ball.b-blue   { background: linear-gradient(var(--rot, 135deg), #1d4ed8 49%, #ffffff 50%); }
+
 .machine.shake .dome-ball {
   animation: ballDance 0.14s infinite alternate ease-in-out;
 }
@@ -282,73 +288,119 @@ button {
   100% { transform: translate(var(--dx, 2px), var(--dy, -6px)) rotate(var(--dr, 20deg)); }
 }
 
-/* マシン下部ベース */
+/* 赤い本体ボディ（参考画像準拠） */
 .machine-body {
   position: absolute;
-  top: 210px;
+  top: 223px;
   left: 20px;
   width: 210px;
   height: 130px;
-  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
-  border: 6px solid #f59e0b;
-  border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.3);
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 60%, #b91c1c 100%);
+  border: 4px solid #1e293b;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.35);
 }
 
+/* 最下部のベースバー */
+.machine-base {
+  position: absolute;
+  bottom: 0;
+  left: 10px;
+  width: 230px;
+  height: 20px;
+  background: #dc2626;
+  border: 4px solid #1e293b;
+  border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+}
+
+/* 左側の四角い排出口 */
 .dispenser {
   position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 72px;
-  height: 64px;
-  background: #0b1120;
-  border: 5px solid #d97706;
-  border-radius: 8px;
-  box-shadow: inset 0 6px 12px rgba(0,0,0,0.8);
+  top: 15px;
+  left: 18px;
+  width: 66px;
+  height: 82px;
+  background: #7f1d1d;
+  border: 4px solid #1e293b;
+  border-radius: 6px;
+  box-shadow: inset 0 4px 8px rgba(0,0,0,0.6);
 }
-.dispenser-flap {
-  width: 100%;
+.dispenser-bottom-flap {
+  position: absolute;
+  bottom: 0;
+  left: -4px;
+  right: -4px;
   height: 14px;
-  background: #1e293b;
-  border-bottom: 2px solid #475569;
-}
-
-/* 回転ハンドル */
-.handle {
-  position: absolute;
-  top: 236px;
-  right: -24px;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fde047 30%, #d97706 80%, #78350f 100%);
-  border: 5px solid #451a03;
-  z-index: 6;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.6), 0 0 10px rgba(253, 224, 71, 0.4);
-}
-
-.handle-bar {
-  position: absolute;
-  left: -28px;
-  top: 23px;
-  width: 32px;
-  height: 12px;
-  background: #fde047;
-  border: 3px solid #451a03;
+  background: #991b1b;
+  border: 3px solid #1e293b;
   border-radius: 4px;
 }
-.handle-center {
+
+/* 右上のコイン/メダル投入口 */
+.coin-slot {
   position: absolute;
-  inset: 16px;
-  background: #451a03;
+  top: 16px;
+  right: 22px;
+  width: 20px;
+  height: 20px;
+  background: #7f1d1d;
+  border: 2px solid #1e293b;
   border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.coin-slot:after {
+  content: "";
+  width: 3.5px;
+  height: 12px;
+  background: #1e293b;
+  border-radius: 1px;
 }
 
-.handle.turn {
-  animation: handleTurn 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+/* 正面右側のハンドル（イラスト準拠） */
+.handle-wrap {
+  position: absolute;
+  top: 36px;
+  right: 18px;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: #94a3b8;
+  border: 4px solid #1e293b;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
 }
-@keyframes handleTurn {
+
+.handle-inner-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #cbd5e1 30%, #94a3b8 80%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 中央の水平バー（つまみ） */
+.handle-bar-knob {
+  width: 68px;
+  height: 24px;
+  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 50%, #94a3b8 100%);
+  border: 3.5px solid #1e293b;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.handle-wrap.turn {
+  animation: handleRotate 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes handleRotate {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
@@ -370,7 +422,7 @@ button {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 5px solid #ffffff;
+  border: 4px solid #1e293b;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -379,11 +431,11 @@ button {
 }
 
 @keyframes capsuleEject {
-  0%   { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
-  35%  { opacity: 1; transform: translate(14px, 45px) scale(0.9) rotate(220deg); }
-  65%  { opacity: 1; transform: translate(-20px, 85px) scale(1.1) rotate(480deg); }
-  85%  { opacity: 1; transform: translate(4px, 120px) scale(1.25) rotate(640deg); }
-  100% { opacity: 1; transform: translate(0px, 115px) scale(1.3) rotate(720deg); }
+  0%   { opacity: 1; transform: translate(-30px, 0) scale(0.6) rotate(0deg); }
+  35%  { opacity: 1; transform: translate(-10px, 45px) scale(0.9) rotate(220deg); }
+  65%  { opacity: 1; transform: translate(-35px, 85px) scale(1.1) rotate(480deg); }
+  85%  { opacity: 1; transform: translate(-5px, 120px) scale(1.25) rotate(640deg); }
+  100% { opacity: 1; transform: translate(-15px, 115px) scale(1.3) rotate(720deg); }
 }
 
 /* 虹色・大当たり時の輝き */
@@ -405,7 +457,7 @@ button {
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(15, 23, 42, 0.92);
   border: 2px solid #fde047;
   border-radius: 999px;
   padding: 4px 16px;
@@ -418,7 +470,7 @@ button {
   pointer-events: none;
 }
 
-/* ===== 報酬獲得カード（単発・ポップアップ） ===== */
+/* ===== 報酬獲得カード（単発ポップアップ） ===== */
 #singleRewardStage {
   position: absolute;
   z-index: 15;
@@ -431,11 +483,11 @@ button {
 }
 
 .reward-card {
-  width: 170px;
+  width: 190px;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   border: 3px solid #fde047;
   border-radius: 14px;
-  padding: 12px 8px;
+  padding: 12px 10px;
   text-align: center;
   box-shadow: 0 10px 28px rgba(0,0,0,0.8), 0 0 16px rgba(253, 224, 71, 0.4);
   animation: popReward 0.45s cubic-bezier(0.2, 1, 0.3, 1) forwards;
@@ -454,7 +506,7 @@ button {
 }
 
 .reward-icon { font-size: 38px; line-height: 1; margin-bottom: 4px; }
-.reward-name { font-size: 13px; font-weight: 900; color: #f8fafc; margin-bottom: 4px; }
+.reward-name { font-size: 13px; font-weight: 900; color: #f8fafc; margin-bottom: 6px; }
 .reward-detail { font-size: 14px; font-weight: 900; color: #fde047; }
 .reward-card.rainbow .reward-detail { color: #f472b6; text-shadow: 0 0 8px #f472b6; }
 
@@ -545,7 +597,7 @@ button {
   flex: 1;
 }
 
-/* ===== 10連リザルトモーダル ===== */
+/* ===== モーダル（共通スタイル） ===== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -561,7 +613,7 @@ button {
 
 .modal-content {
   width: 100%;
-  max-width: 480px;
+  max-width: 460px;
   max-height: 90vh;
   background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
   border: 3px solid #fde047;
@@ -587,7 +639,7 @@ button {
   margin-bottom: 12px;
 }
 .modal-title {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 900;
   color: #fef08a;
   display: flex;
@@ -610,7 +662,7 @@ button {
   padding-right: 4px;
 }
 
-/* 10連グリッド */
+/* 10連リザルトグリッド */
 .result-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -628,8 +680,8 @@ button {
 }
 .result-slot.win {
   border-color: #f472b6;
-  background: linear-gradient(135deg, rgba(88, 28, 135, 0.4), rgba(49, 46, 129, 0.4));
-  box-shadow: 0 0 10px rgba(244, 114, 182, 0.3);
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.45), rgba(49, 46, 129, 0.45));
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.4);
 }
 .result-slot-icon { font-size: 24px; line-height: 1; }
 .result-slot-info { min-width: 0; flex: 1; }
@@ -670,7 +722,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 6px;
+  padding: 6px;
   border-bottom: 1px dashed #334155;
 }
 .table-row:last-child { border-bottom: none; }
@@ -678,19 +730,25 @@ button {
 .title-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
+  gap: 4px;
+  padding: 3px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 900;
-  border: 1px solid #f472b6;
-  background: linear-gradient(135deg, rgba(88, 28, 135, 0.8), rgba(219, 39, 119, 0.8));
+  border: 1.5px solid #f472b6;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.85), rgba(219, 39, 119, 0.85));
   color: #ffffff;
+  box-shadow: 0 0 8px rgba(244, 114, 182, 0.4);
+}
+.title-pill.rainbow {
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #06b6d4, #a855f7, #ec4899);
+  border-color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
 }
 
 /* レスポンシブ */
 @media(max-width: 420px) {
-  .scene { height: 440px; }
+  .scene { height: 460px; }
   .machine { top: 38px; transform: translateX(-50%) scale(0.92); }
   .action-btn { font-size: 13.5px; padding: 10px 6px; }
   .result-grid { grid-template-columns: 1fr; }
@@ -728,27 +786,39 @@ button {
       <div class="magic-circle-inner"></div>
     </div>
 
-    <!-- ガチャマシン -->
+    <!-- ガチャマシン（イラスト準拠） -->
     <div class="machine" id="machine">
-      <div class="machine-title">★ GACHA ★</div>
+      <!-- 赤い屋根 -->
+      <div class="machine-roof"></div>
 
+      <!-- ガラスケース -->
       <div class="glass">
         <div class="glass-reflection"></div>
         <div class="dome-balls" id="domeBalls">
-          <!-- JSでランダムな配置のカプセルを生成 -->
+          <!-- JSでランダムなツートンカプセルを配置 -->
         </div>
       </div>
 
+      <!-- 赤い本体ボディ -->
       <div class="machine-body">
+        <!-- 左側：排出口 -->
         <div class="dispenser">
-          <div class="dispenser-flap"></div>
+          <div class="dispenser-bottom-flap"></div>
+        </div>
+
+        <!-- 右上：コイン投入スリット -->
+        <div class="coin-slot"></div>
+
+        <!-- 正面右側：回転ハンドル -->
+        <div class="handle-wrap" id="handle">
+          <div class="handle-inner-disc">
+            <div class="handle-bar-knob"></div>
+          </div>
         </div>
       </div>
 
-      <div class="handle" id="handle">
-        <div class="handle-bar"></div>
-        <div class="handle-center"></div>
-      </div>
+      <!-- 最下部ベースバー -->
+      <div class="machine-base"></div>
     </div>
 
     <!-- 排出カプセル -->
@@ -782,7 +852,7 @@ button {
         <input type="checkbox" id="skipAnimCheck">
         <span>⚡ 演出スキップ</span>
       </label>
-      <div class="status-msg" id="statusMsg">豪華な称号やゴールドが排出！</div>
+      <div class="status-msg" id="statusMsg">ガチャ限定の激レア称号を獲得しよう！</div>
     </div>
   </div>
 
@@ -798,14 +868,14 @@ button {
     <div class="modal-body">
       <div class="rates-box">
         <div class="rates-summary">
-          <span>🌈 レア称号: 10.0%</span>
+          <span>🌈 限定称号: 10.0%</span>
           <span>🪙 ゴールド: 90.0%</span>
         </div>
         ・ガチャメダル1枚で1回まわせます。<br>
-        ・称号が当選すると<b>虹色のカプセル</b>が輝き排出されます！
+        ・限定称号が当選すると<b>虹色に輝くカプセル</b>が出現します！
       </div>
 
-      <div class="rates-list-title">👑 排出称号（全10種・各1.0% 合計10.0%）</div>
+      <div class="rates-list-title">👑 ガチャ限定称号（全2種・合計10.0%）</div>
       <div id="ratesTitleList"></div>
 
       <div class="rates-list-title" style="margin-top:14px; color:#fde047;">🪙 ゴールド報酬（合計90.0%）</div>
@@ -879,7 +949,7 @@ function playSe(name) {
       playTone(900, 0.04, 'sine', 0.25, 0, 1200);
       break;
     case 'handle':
-      [220, 260, 310].forEach((f, i) => playTone(f, 0.05, 'square', 0.15, i * 0.08));
+      [240, 290, 360].forEach((f, i) => playTone(f, 0.05, 'square', 0.16, i * 0.08));
       break;
     case 'shake':
       playTone(85, 0.18, 'triangle', 0.35, 0, 45);
@@ -892,7 +962,6 @@ function playSe(name) {
       playTone(280, 0.07, 'sine', 0.28, 0, 180);
       break;
     case 'fever':
-      // 虹色確定ドラムロール
       [330, 440, 550, 660, 880, 1100].forEach((f, i) => {
         playTone(f, 0.12, 'sawtooth', 0.15, i * 0.08);
       });
@@ -903,7 +972,6 @@ function playSe(name) {
       playTone(784, 0.18, 'sine', 0.4, 0.16);
       break;
     case 'openRainbow':
-      // 大当たりファンファーレ
       [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
         playTone(f, 0.28, 'triangle', 0.38, i * 0.08);
       });
@@ -926,7 +994,7 @@ const GACHA_MEDAL_KEY = "mml_gacha_medals_v1";
 const GACHA_GOLD_KEY = "mml_gacha_gold_v1";
 const GACHA_TITLES_KEY = "mml_gacha_titles_v1";
 
-let gachaMedals = Number(localStorage.getItem(GACHA_MEDAL_KEY)) || 10; // 初期10枚
+let gachaMedals = Number(localStorage.getItem(GACHA_MEDAL_KEY)) || 10;
 let gold = Number(localStorage.getItem(GACHA_GOLD_KEY)) || 0;
 let obtainedTitles = {};
 
@@ -934,17 +1002,22 @@ try {
   obtainedTitles = JSON.parse(localStorage.getItem(GACHA_TITLES_KEY) || "{}");
 } catch(e) { obtainedTitles = {}; }
 
-const TITLES = [
-  { name: "ガチャ初心者",     desc: "初めて回した記念", color: "#38bdf8" },
-  { name: "幸運の持ち主",     desc: "天恵を感じる者",   color: "#34d399" },
-  { name: "宝探しの達人",     desc: "お宝を嗅ぎ分ける", color: "#fbbf24" },
-  { name: "黄金の旅人",       desc: "富を築きし旅人",   color: "#f59e0b" },
-  { name: "奇跡の召喚士",     desc: "運命を手繰り寄せる",color: "#c084fc" },
-  { name: "伝説の冒険者",     desc: "数多の試練を超えた",color: "#f472b6" },
-  { name: "天空の覇者",       desc: "蒼穹を統べる者",   color: "#60a5fa" },
-  { name: "深淵の征服者",     desc: "闇を払いし英雄",   color: "#a855f7" },
-  { name: "神々に選ばれし者", desc: "神聖なる加護",     color: "#fde047" },
-  { name: "究極の幸運者",     desc: "全豪運を掴む頂点", color: "#ec4899" }
+// ガチャ限定の称号（2種類厳選）
+const GACHA_EXCLUSIVE_TITLES = [
+  {
+    name: "幸運のメダリスト",
+    desc: "ガチャマシンに愛されし強運の旅人",
+    icon: "🌟",
+    style: "gold",
+    rate: 6.0
+  },
+  {
+    name: "星屑のガチャマスター",
+    desc: "奇跡の確率を掴み取った極致の覇者",
+    icon: "👑",
+    style: "rainbow",
+    rate: 4.0
+  }
 ];
 
 const GOLD_REWARDS = [
@@ -984,13 +1057,16 @@ function addTestMedals(amt) {
    カプセルカラー & ランダム抽選ロジック
 ========================================================================== */
 function randomReward() {
-  // 称号 10%
-  if (Math.random() < 0.10) {
-    const t = TITLES[Math.floor(Math.random() * TITLES.length)];
-    return { type: "title", name: t.name, color: t.color };
+  const rnd = Math.random() * 100;
+
+  // ガチャ限定称号（合計10%）
+  if (rnd < 4.0) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[1] }; // 星屑のガチャマスター (4%)
+  } else if (rnd < 10.0) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[0] }; // 幸運のメダリスト (6%)
   }
 
-  // ゴールド 90%
+  // ゴールド（90%）
   let totalW = GOLD_REWARDS.reduce((sum, r) => sum + r.weight, 0);
   let n = Math.random() * totalW;
   for (const r of GOLD_REWARDS) {
@@ -1005,39 +1081,44 @@ function getCapsuleGradient(reward) {
     return "linear-gradient(135deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899)";
   }
   const palettes = [
-    "linear-gradient(180deg, #f87171 48%, #ffffff 49% 52%, #ef4444 53%)",
-    "linear-gradient(180deg, #38bdf8 48%, #ffffff 49% 52%, #0284c7 53%)",
-    "linear-gradient(180deg, #fde047 48%, #ffffff 49% 52%, #d97706 53%)",
-    "linear-gradient(180deg, #c084fc 48%, #ffffff 49% 52%, #7e22ce 53%)",
-    "linear-gradient(180deg, #4ade80 48%, #ffffff 49% 52%, #15803d 53%)"
+    "linear-gradient(135deg, #7e22ce 49%, #ffffff 50%)",
+    "linear-gradient(135deg, #15803d 49%, #ffffff 50%)",
+    "linear-gradient(135deg, #ea580c 49%, #ffffff 50%)",
+    "linear-gradient(135deg, #dc2626 49%, #ffffff 50%)",
+    "linear-gradient(135deg, #1d4ed8 49%, #ffffff 50%)"
   ];
   return palettes[Math.floor(Math.random() * palettes.length)];
 }
 
 /* ==========================================================================
-   ドーム内カプセル配置の初期化
+   ドーム内カプセル配置の初期化（参考画像準拠のツートンボール）
 ========================================================================== */
 function initDomeBalls() {
   const container = document.getElementById("domeBalls");
   container.innerHTML = "";
-  const ballStyles = ['b-red', 'b-blue', 'b-gold', 'b-purple', 'b-green'];
-  const count = 12;
+  const ballClasses = ['b-purple', 'b-green', 'b-orange', 'b-red', 'b-blue'];
+  const count = 18;
 
   for (let i = 0; i < count; i++) {
     const ball = document.createElement("div");
-    const styleClass = ballStyles[i % ballStyles.length];
+    const styleClass = ballClasses[i % ballClasses.length];
     ball.className = `dome-ball ${styleClass}`;
 
-    // ランダムな位置（下部に溜まるように配置）
-    const left = 16 + (i % 4) * 48 + (Math.random() * 12 - 6);
-    const bottom = 12 + Math.floor(i / 4) * 38 + (Math.random() * 10 - 5);
+    // 参考画像のように下部に密集して重なる配置
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    const left = 14 + col * 42 + (Math.random() * 10 - 5);
+    const bottom = 8 + row * 32 + (Math.random() * 8 - 4);
+    const rot = Math.floor(Math.random() * 360);
+
     ball.style.left = `${left}px`;
     ball.style.bottom = `${bottom}px`;
+    ball.style.setProperty('--rot', `${rot}deg`);
 
-    // 揺れた時の乱数
-    ball.style.setProperty('--dx', `${(Math.random() - 0.5) * 16}px`);
-    ball.style.setProperty('--dy', `${-8 - Math.random() * 18}px`);
-    ball.style.setProperty('--dr', `${(Math.random() - 0.5) * 60}deg`);
+    // マシン振動時の跳ね乱数
+    ball.style.setProperty('--dx', `${(Math.random() - 0.5) * 14}px`);
+    ball.style.setProperty('--dy', `${-8 - Math.random() * 16}px`);
+    ball.style.setProperty('--dr', `${(Math.random() - 0.5) * 45}deg`);
 
     container.appendChild(ball);
   }
@@ -1082,7 +1163,7 @@ async function startGacha(times) {
 
   singleStage.innerHTML = "";
 
-  // 10連でスキップがONなら一瞬でリザルトへ
+  // 10連スキップON時
   if (times === 10 && isSkip) {
     playSe('handle');
     const results = [];
@@ -1095,7 +1176,7 @@ async function startGacha(times) {
     showMultiResultModal(results);
     isBusy = false;
     updateUI();
-    setMessage("🎉 10連ガチャが完了しました！");
+    setMessage("🎉 10連ガチャ完了！");
     setStatus("報酬一覧から獲得結果を確認できます");
     return;
   }
@@ -1109,11 +1190,10 @@ async function startGacha(times) {
 
     const isWin = rew.type === "title";
 
-    // 演出開始
     setMessage(`ガチャマシン起動中… (${step + 1}/${times})`);
     setStatus("カプセルを排出中…");
 
-    // 確定フィーバー演出
+    // 確定演出
     if (isWin) {
       scene.classList.add("fever");
       playSe('fever');
@@ -1121,7 +1201,7 @@ async function startGacha(times) {
       scene.classList.remove("fever");
     }
 
-    // ハンドル回転＆マシンシェイク
+    // 正面ハンドルの回転＆振動
     machine.classList.add("shake");
     handle.classList.remove("turn");
     void handle.offsetWidth;
@@ -1151,7 +1231,7 @@ async function startGacha(times) {
 
     if (isWin) {
       playSe('openRainbow');
-      setMessage("🌈 超激レア！！称号を獲得！！");
+      setMessage("🌈 超激レア！！限定称号を獲得！！");
     } else {
       playSe('openNormal');
       setMessage("🪙 ゴールドを獲得！！");
@@ -1194,10 +1274,11 @@ function showSingleRewardCard(rew) {
   card.className = `reward-card ${isWin ? 'rainbow' : ''}`;
 
   if (isWin) {
+    const pillClass = rew.style === 'rainbow' ? 'title-pill rainbow' : 'title-pill';
     card.innerHTML = `
-      <div class="reward-icon">👑</div>
-      <div class="reward-name">称号獲得！</div>
-      <div class="reward-detail"><span class="title-pill" style="border-color:${rew.color}">${rew.name}</span></div>
+      <div class="reward-icon">${rew.icon}</div>
+      <div class="reward-name">限定称号獲得！</div>
+      <div class="reward-detail"><span class="${pillClass}">${rew.icon} ${rew.name}</span></div>
     `;
   } else {
     card.innerHTML = `
@@ -1222,10 +1303,10 @@ function showMultiResultModal(results) {
     const slot = document.createElement("div");
     slot.className = `result-slot ${isWin ? 'win' : ''}`;
     slot.innerHTML = `
-      <div class="result-slot-icon">${isWin ? '👑' : '🪙'}</div>
+      <div class="result-slot-icon">${isWin ? r.icon : '🪙'}</div>
       <div class="result-slot-info">
         <div class="result-slot-name">${isWin ? r.name : 'ゴールド'}</div>
-        <div class="result-slot-val">${isWin ? '✨ 当たり！' : '+' + r.amount.toLocaleString() + ' G'}</div>
+        <div class="result-slot-val">${isWin ? '✨ 限定称号！' : '+' + r.amount.toLocaleString() + ' G'}</div>
       </div>
     `;
     grid.appendChild(slot);
@@ -1249,16 +1330,17 @@ function openRatesModal() {
   tList.innerHTML = "";
   gList.innerHTML = "";
 
-  TITLES.forEach(t => {
+  GACHA_EXCLUSIVE_TITLES.forEach(t => {
     const count = obtainedTitles[t.name] || 0;
+    const pillClass = t.style === 'rainbow' ? 'title-pill rainbow' : 'title-pill';
     const row = document.createElement("div");
     row.className = "table-row";
     row.innerHTML = `
       <div>
-        <span class="title-pill" style="border-color:${t.color};">${t.name}</span>
+        <span class="${pillClass}">${t.icon} ${t.name}</span>
         <span style="font-size:10px; color:#94a3b8; margin-left:4px;">${count > 0 ? `(所持: ${count})` : ''}</span>
       </div>
-      <div style="font-weight:900; color:#f472b6;">1.0%</div>
+      <div style="font-weight:900; color:#f472b6;">${t.rate.toFixed(1)}%</div>
     `;
     tList.appendChild(row);
   });
