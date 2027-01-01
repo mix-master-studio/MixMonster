@@ -67,13 +67,7 @@ button {
   background: conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
   border: 2px solid #ffffff;
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
-  animation: medalRotate 4s linear infinite;
   flex-shrink: 0;
-}
-
-@keyframes medalRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
 }
 
 .medal-label {
@@ -470,7 +464,7 @@ button {
   pointer-events: none;
 }
 
-/* ===== 報酬獲得カード（単発ポップアップ） ===== */
+/* ===== 報酬獲得カード（ポップアップ） ===== */
 #singleRewardStage {
   position: absolute;
   z-index: 15;
@@ -505,6 +499,12 @@ button {
   100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
+.reward-step-badge {
+  font-size: 10px;
+  font-weight: 900;
+  color: #38bdf8;
+  margin-bottom: 2px;
+}
 .reward-icon { font-size: 38px; line-height: 1; margin-bottom: 4px; }
 .reward-name { font-size: 13px; font-weight: 900; color: #f8fafc; margin-bottom: 6px; }
 .reward-detail { font-size: 14px; font-weight: 900; color: #fde047; }
@@ -829,7 +829,7 @@ button {
     <!-- ステージ上のメッセージ -->
     <div id="sceneMessage">✨ メダルを入れてハンドルを回そう！</div>
 
-    <!-- 単発のカード獲得演出ステージ -->
+    <!-- カード獲得演出ステージ -->
     <div id="singleRewardStage"></div>
   </div>
 
@@ -868,17 +868,17 @@ button {
     <div class="modal-body">
       <div class="rates-box">
         <div class="rates-summary">
-          <span>🌈 限定称号: 10.0%</span>
-          <span>🪙 ゴールド: 90.0%</span>
+          <span>🌈 限定称号: 5.0%</span>
+          <span>🪙 ゴールド: 95.0%</span>
         </div>
         ・ガチャメダル1枚で1回まわせます。<br>
         ・限定称号が当選すると<b>虹色に輝くカプセル</b>が出現します！
       </div>
 
-      <div class="rates-list-title">👑 ガチャ限定称号（全2種・合計10.0%）</div>
+      <div class="rates-list-title">👑 ガチャ限定称号（全2種・合計5.0%）</div>
       <div id="ratesTitleList"></div>
 
-      <div class="rates-list-title" style="margin-top:14px; color:#fde047;">🪙 ゴールド報酬（合計90.0%）</div>
+      <div class="rates-list-title" style="margin-top:14px; color:#fde047;">🪙 ゴールド報酬（合計95.0%）</div>
       <div id="ratesGoldList"></div>
     </div>
   </div>
@@ -994,7 +994,8 @@ const GACHA_MEDAL_KEY = "mml_gacha_medals_v1";
 const GACHA_GOLD_KEY = "mml_gacha_gold_v1";
 const GACHA_TITLES_KEY = "mml_gacha_titles_v1";
 
-let gachaMedals = Number(localStorage.getItem(GACHA_MEDAL_KEY)) || 10;
+const savedMedals = localStorage.getItem(GACHA_MEDAL_KEY);
+let gachaMedals = savedMedals !== null ? Number(savedMedals) : 10;
 let gold = Number(localStorage.getItem(GACHA_GOLD_KEY)) || 0;
 let obtainedTitles = {};
 
@@ -1002,27 +1003,28 @@ try {
   obtainedTitles = JSON.parse(localStorage.getItem(GACHA_TITLES_KEY) || "{}");
 } catch(e) { obtainedTitles = {}; }
 
-// ガチャ限定の称号（2種類厳選）
+// ガチャ限定の称号（2種類・合計確率5.0%）
 const GACHA_EXCLUSIVE_TITLES = [
   {
     name: "幸運のメダリスト",
     desc: "ガチャマシンに愛されし強運の旅人",
     icon: "🌟",
     style: "gold",
-    rate: 6.0
+    rate: 3.0
   },
   {
     name: "星屑のガチャマスター",
     desc: "奇跡の確率を掴み取った極致の覇者",
     icon: "👑",
     style: "rainbow",
-    rate: 4.0
+    rate: 2.0
   }
 ];
 
+// ゴールド報酬（合計確率95.0%）
 const GOLD_REWARDS = [
-  { amount: 300,   weight: 35 },
-  { amount: 500,   weight: 30 },
+  { amount: 300,   weight: 38 },
+  { amount: 500,   weight: 32 },
   { amount: 1000,  weight: 18 },
   { amount: 3000,  weight: 5 },
   { amount: 5000,  weight: 1.7 },
@@ -1059,14 +1061,14 @@ function addTestMedals(amt) {
 function randomReward() {
   const rnd = Math.random() * 100;
 
-  // ガチャ限定称号（合計10%）
-  if (rnd < 4.0) {
-    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[1] }; // 星屑のガチャマスター (4%)
-  } else if (rnd < 10.0) {
-    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[0] }; // 幸運のメダリスト (6%)
+  // ガチャ限定称号（合計5.0%）
+  if (rnd < 2.0) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[1] }; // 星屑のガチャマスター (2.0%)
+  } else if (rnd < 5.0) {
+    return { type: "title", ...GACHA_EXCLUSIVE_TITLES[0] }; // 幸運のメダリスト (3.0%)
   }
 
-  // ゴールド（90%）
+  // ゴールド（95.0%）
   let totalW = GOLD_REWARDS.reduce((sum, r) => sum + r.weight, 0);
   let n = Math.random() * totalW;
   for (const r of GOLD_REWARDS) {
@@ -1184,6 +1186,9 @@ async function startGacha(times) {
   const multiResults = [];
 
   for (let step = 0; step < times; step++) {
+    // 次の回が始まるタイミングで前回の報酬カードを消す
+    singleStage.innerHTML = "";
+
     const rew = randomReward();
     applyReward(rew);
     multiResults.push(rew);
@@ -1231,24 +1236,23 @@ async function startGacha(times) {
 
     if (isWin) {
       playSe('openRainbow');
-      setMessage("🌈 超激レア！！限定称号を獲得！！");
+      setMessage(times > 1 ? `(${step + 1}/${times}) 🌈 超激レア！！限定称号を獲得！！` : "🌈 超激レア！！限定称号を獲得！！");
     } else {
       playSe('openNormal');
-      setMessage("🪙 ゴールドを獲得！！");
+      setMessage(times > 1 ? `(${step + 1}/${times}) 🪙 ゴールドを獲得！！` : "🪙 ゴールドを獲得！！");
     }
 
-    // 単発時はカードポップ演出
-    if (times === 1) {
-      showSingleRewardCard(rew);
-    }
+    // 単発・10連を問わず毎回カードポップ演出で結果を表示
+    showSingleRewardCard(rew, step + 1, times);
 
-    await wait(isSkip ? 250 : 650);
+    await wait(isSkip ? 250 : 750);
   }
 
   scene.classList.remove("fever");
   saveAllData();
 
   if (times === 10) {
+    singleStage.innerHTML = "";
     showMultiResultModal(multiResults);
   }
 
@@ -1265,7 +1269,7 @@ function applyReward(rew) {
   }
 }
 
-function showSingleRewardCard(rew) {
+function showSingleRewardCard(rew, stepNum = 1, totalTimes = 1) {
   const stage = document.getElementById("singleRewardStage");
   stage.innerHTML = "";
 
@@ -1273,15 +1277,19 @@ function showSingleRewardCard(rew) {
   const isWin = rew.type === "title";
   card.className = `reward-card ${isWin ? 'rainbow' : ''}`;
 
+  const stepBadge = totalTimes > 1 ? `<div class="reward-step-badge">${stepNum} / ${totalTimes} 回目</div>` : "";
+
   if (isWin) {
     const pillClass = rew.style === 'rainbow' ? 'title-pill rainbow' : 'title-pill';
     card.innerHTML = `
+      ${stepBadge}
       <div class="reward-icon">${rew.icon}</div>
       <div class="reward-name">限定称号獲得！</div>
       <div class="reward-detail"><span class="${pillClass}">${rew.icon} ${rew.name}</span></div>
     `;
   } else {
     card.innerHTML = `
+      ${stepBadge}
       <div class="reward-icon">🪙</div>
       <div class="reward-name">ゴールド獲得</div>
       <div class="reward-detail">+${rew.amount.toLocaleString()} G</div>
